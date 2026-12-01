@@ -584,6 +584,51 @@
     </div>
   </div>
 
+  <!-- Glosario Flotante de Términos y Siglas -->
+  <button
+    id="glossaryFabBtn"
+    type="button"
+    aria-expanded="false"
+    aria-controls="glossaryDrawer"
+    class="btn-glow fixed bottom-5 right-5 z-40 px-4 py-2.5 text-xs font-mono-tech font-bold flex items-center gap-2 cursor-pointer no-print"
+    title="Abrir glosario de términos y siglas eólicas"
+  >
+    <span>Aa</span>
+    <span>Glosario SI</span>
+  </button>
+
+  <aside
+    id="glossaryDrawer"
+    class="surface-card fixed bottom-20 right-4 sm:right-5 z-40 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[72vh] hidden flex-col shadow-2xl no-print"
+    aria-label="Glosario de términos y siglas"
+  >
+    <div class="p-4 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2">
+      <div>
+        <div class="font-mono-tech text-[10px] uppercase tracking-wider text-wind font-semibold">Referencia Rápida</div>
+        <h3 class="font-display text-sm font-bold text-primary-var">Glosario de Términos y Siglas</h3>
+      </div>
+      <button id="glossaryCloseBtn" type="button" class="pill-tab text-xs px-2.5 py-1 cursor-pointer" aria-label="Cerrar glosario">✕</button>
+    </div>
+
+    <div class="p-3 border-b border-[var(--border-hairline)] space-y-2.5">
+      <input
+        id="glossarySearchInput"
+        type="search"
+        placeholder="Buscar sigla o término (Betz, TSR, AEP, SWCC...)"
+        class="lab-select w-full text-xs"
+      />
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" data-glossary-cat="Todas" class="pill-tab active text-[10px] px-2 py-1 cursor-pointer">Todas</button>
+        <button type="button" data-glossary-cat="Aerodinámica" class="pill-tab text-[10px] px-2 py-1 cursor-pointer">Aerodinámica</button>
+        <button type="button" data-glossary-cat="Recurso" class="pill-tab text-[10px] px-2 py-1 cursor-pointer">Recurso</button>
+        <button type="button" data-glossary-cat="Tecnologías" class="pill-tab text-[10px] px-2 py-1 cursor-pointer">Tecnologías</button>
+        <button type="button" data-glossary-cat="Normativa" class="pill-tab text-[10px] px-2 py-1 cursor-pointer">Normativa</button>
+      </div>
+    </div>
+
+    <div id="glossaryList" class="p-3 space-y-2 overflow-y-auto max-h-[46vh]"></div>
+  </aside>
+
   <script type="module" src="./src/ui/app.js"></script>
 </body>
 </html>

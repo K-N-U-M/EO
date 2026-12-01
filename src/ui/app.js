@@ -13,6 +13,7 @@ import { ChartsController } from './charts.js';
 import { COMPARE_PRESETS, renderComparatorTable, populateTurbineSelects } from './comparator.js';
 import { PageEffects } from './effects.js';
 import { getTurbineMedia, wireImageFallbacks, PhotoLightbox } from './media.js';
+import { GlossaryWidget } from './glossary.js';
 
 const state = {
   theme: 'dark',
@@ -824,6 +825,7 @@ function init() {
 
   effects = new PageEffects();
   lightbox = new PhotoLightbox();
+  new GlossaryWidget();
   state.fxEnabled = effects.enabled;
   $('fxToggleBtn')?.classList.toggle('active', state.fxEnabled);
   $('mobileFxBtn')?.classList.toggle('active', state.fxEnabled);
