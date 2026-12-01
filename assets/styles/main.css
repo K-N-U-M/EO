@@ -1,0 +1,353 @@
+/* ==========================================================================
+   AERO·LAB // Observatorio Eólico de Precisión
+   Sistema de diseño dual (Dark Aerospace / Light Scientific)
+   ========================================================================== */
+
+:root,
+[data-theme="dark"] {
+  --bg-canvas: #070b12;
+  --bg-surface: #0d1420;
+  --bg-elevated: #131d2e;
+  --bg-subtle: #182438;
+  --bg-inset: #090e17;
+
+  --border-hairline: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.28);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --accent-wind: #22d3ee;       /* Cian aerodinámico */
+  --accent-wind-dim: rgba(34, 211, 238, 0.14);
+  --accent-energy: #10b981;     /* Esmeralda producción */
+  --accent-energy-dim: rgba(16, 185, 129, 0.14);
+  --accent-warn: #f59e0b;       /* Ámbar límite / precaución */
+  --accent-warn-dim: rgba(245, 158, 11, 0.14);
+  --accent-loss: #f43f5e;       /* Coral pérdidas / brecha real */
+  --accent-loss-dim: rgba(244, 63, 94, 0.14);
+  --accent-ref: #38bdf8;        /* Azul referencia Betz / offshore */
+
+  --shadow-card: 0 10px 30px -12px rgba(2, 6, 23, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-float: 0 20px 45px -16px rgba(2, 6, 23, 0.85);
+  --glass-nav: rgba(7, 11, 18, 0.84);
+  --tunnel-bg: #050911;
+}
+
+[data-theme="light"] {
+  --bg-canvas: #f5f7fb;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8fafc;
+  --bg-subtle: #eef2f7;
+  --bg-inset: #f1f5f9;
+
+  --border-hairline: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.22);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent-wind: #0284c7;
+  --accent-wind-dim: rgba(2, 132, 199, 0.11);
+  --accent-energy: #059669;
+  --accent-energy-dim: rgba(5, 150, 105, 0.11);
+  --accent-warn: #d97706;
+  --accent-warn-dim: rgba(217, 119, 6, 0.12);
+  --accent-loss: #e11d48;
+  --accent-loss-dim: rgba(225, 29, 72, 0.11);
+  --accent-ref: #0369a1;
+
+  --shadow-card: 0 8px 24px -12px rgba(15, 23, 42, 0.10), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-float: 0 16px 36px -14px rgba(15, 23, 42, 0.16);
+  --glass-nav: rgba(245, 247, 251, 0.88);
+  --tunnel-bg: #0a1220; /* Túnel de viento siempre de alto contraste instrumental */
+}
+
+/* Base & Tipografía */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  transition: background-color 0.25s ease, color 0.25s ease;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Superficies con profundidad sutil */
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.25s ease;
+}
+
+.surface-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+}
+
+.surface-inset {
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+}
+
+.nav-glass {
+  background-color: var(--glass-nav);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.text-primary-var { color: var(--text-primary); }
+.text-secondary-var { color: var(--text-secondary); }
+.text-muted-var { color: var(--text-muted); }
+.text-wind { color: var(--accent-wind); }
+.text-energy { color: var(--accent-energy); }
+.text-warn { color: var(--accent-warn); }
+.text-loss { color: var(--accent-loss); }
+
+.bg-wind-dim { background-color: var(--accent-wind-dim); }
+.bg-energy-dim { background-color: var(--accent-energy-dim); }
+.bg-warn-dim { background-color: var(--accent-warn-dim); }
+.bg-loss-dim { background-color: var(--accent-loss-dim); }
+
+/* Botones de navegación y pestañas */
+.pill-tab {
+  background-color: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-hairline);
+  transition: all 0.18s ease;
+}
+
+.pill-tab:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background-color: var(--bg-subtle);
+}
+
+.pill-tab.active {
+  background-color: var(--accent-wind-dim);
+  color: var(--accent-wind);
+  border-color: var(--accent-wind);
+  font-weight: 600;
+}
+
+.preset-btn {
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-hairline);
+  transition: all 0.18s ease;
+}
+
+.preset-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.preset-btn.active {
+  background-color: var(--accent-energy-dim);
+  color: var(--accent-energy);
+  border-color: var(--accent-energy);
+  font-weight: 600;
+}
+
+/* Sliders de laboratorio de precisión */
+input[type="range"].lab-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].lab-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent-wind);
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+}
+
+input[type="range"].lab-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent-wind);
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+/* Selectores nativos estilizados */
+select.lab-select {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-hairline);
+  border-radius: 0.625rem;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.18s ease;
+}
+
+select.lab-select:focus {
+  border-color: var(--accent-wind);
+}
+
+/* Modo Didáctico vs. Auditoría Física */
+.audit-only {
+  display: none;
+}
+
+body[data-mode="audit"] .audit-only {
+  display: block;
+  animation: fadeSlideIn 0.25s ease-out;
+}
+
+body[data-mode="audit"] .audit-only-inline {
+  display: inline-flex;
+}
+
+.audit-only-inline {
+  display: none;
+}
+
+.didactic-note {
+  border-left: 2px solid var(--accent-wind);
+  padding-left: 0.85rem;
+}
+
+.audit-formula-box {
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  border-left: 3px solid var(--accent-energy);
+  border-radius: 0.625rem;
+  padding: 0.9rem 1rem;
+}
+
+/* Viewport del túnel de viento */
+.tunnel-viewport {
+  background-color: var(--tunnel-bg);
+  border: 1px solid var(--border-strong);
+  position: relative;
+  overflow: hidden;
+}
+
+.tunnel-hud-chip {
+  background: rgba(7, 11, 18, 0.78);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #e2e8f0;
+}
+
+/* Tablas técnicas */
+.tech-table th {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 0.75rem 0.9rem;
+  text-align: left;
+}
+
+.tech-table td {
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 0.8rem 0.9rem;
+  font-size: 0.875rem;
+  vertical-align: middle;
+}
+
+.tech-table tbody tr:hover {
+  background-color: var(--bg-subtle);
+}
+
+/* Micro-animaciones */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal-fade {
+  animation: fadeSlideIn 0.35s ease-out both;
+}
+
+/* Scrollbar sutil */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+/* Estilos de impresión / Informe PDF */
+@media print {
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  .surface-card,
+  .surface-elevated {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .audit-only {
+    display: block !important;
+  }
+}

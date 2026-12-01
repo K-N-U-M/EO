@@ -1,0 +1,111 @@
+/**
+ * Casos reales de campo e instalaciones documentadas (teoría vs. realidad).
+ */
+
+export const FIELD_CASES = [
+  {
+    id: 'warwick',
+    title: 'Warwick Wind Trials (Reino Unido, 2009)',
+    location: '26 edificios urbanos y suburbanos · UK',
+    technology: 'Micro HAWT en tejado (0,6 – 1,5 kW)',
+    verdict: 'brecha-severa',
+    verdictLabel: 'Brecha severa (5–10% de lo prometido)',
+    theoreticalText: '1.000 – 2.500 kWh/año prometidos en catálogo',
+    realText: '78 kWh/año bruto (230 kWh/año sin paradas)',
+    cfRealPct: 0.85,
+    cfActivePct: 4.15,
+    standbyNote: 'Consumo parásito medio de electrónica: 80 Wh/día (29 kWh/año). El peor sitio produjo 15 kWh/año: consumidor neto de electricidad.',
+    physicsDiagnosis: 'Rugosidad urbana extrema (z₀ > 1,2 m), turbulencia inducida por parapetos y paradas obligatorias en edificios altos por quejas acústicas.',
+    source: 'Encraft / Warwick Wind Trials Final Report (2009)'
+  },
+  {
+    id: 'nrel-uge',
+    title: 'NREL Urban Wind · 4× UGE Eddy GT',
+    location: 'Estados Unidos (entorno urbano)',
+    technology: 'Micro VAWT (4 × 1 kW · Inversión ~92.000 €)',
+    verdict: 'brecha-severa',
+    verdictLabel: 'Fracaso de emplazamiento',
+    theoreticalText: '4.000 – 6.000 kWh/año estimados en marketing',
+    realText: '~0,12 kWh/mes medidos (~1,44 kWh/año)',
+    cfRealPct: 0.01,
+    cfActivePct: 0.01,
+    standbyNote: 'Equivalente a mantener encendida una bombilla de 60 W menos de 2 horas al mes entre las 4 turbinas.',
+    physicsDiagnosis: 'Sombra aerodinámica de edificios colindantes + energía cúbica despreciable por debajo de 3 m/s. Demuestra que una VAWT no "crea viento" donde no existe.',
+    source: 'NREL / ASES Report on Urban Wind Turbines'
+  },
+  {
+    id: 'strata',
+    title: 'Strata SE1 ("The Razor") · Londres',
+    location: 'Elephant & Castle, Londres · 148 m altura',
+    technology: 'BAWT integrada (3 × 19 kW, D = 9 m, 5 palas)',
+    verdict: 'brecha-severa',
+    verdictLabel: 'Apagadas por ruido y vibración',
+    theoreticalText: '50.000 kWh/año (~8% del edificio)',
+    realText: 'Casi nula (desconectadas desde inauguración)',
+    cfRealPct: 0.2,
+    cfActivePct: 2.0,
+    standbyNote: 'Las autoridades locales la calificaron de "elefante blanco"; las plantas residenciales superiores sufrían resonancia estructural.',
+    physicsDiagnosis: 'Acoplamiento vibroacústico directo entre las turbinas y la estructura de hormigón del rascacielos residencial, agravado por cizalladura de borde.',
+    source: 'Southwark Planning Committee / BFLS / MyLondon (2022–2023)'
+  },
+  {
+    id: 'qr-aberystwyth',
+    title: 'Quietrevolution qr5 · Aberystwyth & Juegos Olímpicos',
+    location: 'Gales y Parque Olímpico de Londres (2012)',
+    technology: 'Micro VAWT Helicoidal (6,5 kW · £48.000/ud)',
+    verdict: 'brecha-severa',
+    verdictLabel: 'Subproducción por bajo viento',
+    theoreticalText: '6.000 – 9.000 kWh/año a ≥ 5,5 m/s',
+    realText: '33 kWh/mes (396 kWh/año) en Aberystwyth',
+    cfRealPct: 0.7,
+    cfActivePct: 0.9,
+    standbyNote: '7 unidades en el Parque Olímpico de Londres fueron cuestionadas por operar cerca del equilibrio neto con su electrónica.',
+    physicsDiagnosis: 'La curva de potencia del rotor helicoidal exige vientos > 4,5 m/s (cut-in) y picos de 10–14 m/s que rara vez se alcanzan en entornos urbanos apantallados.',
+    source: 'Welsh Government Energy Reports / Wikipedia / VWT Power'
+  },
+  {
+    id: 'bahrain',
+    title: 'Bahrain World Trade Center (2008)',
+    location: 'Manama, Baréin · 240 m altura',
+    technology: 'BAWT en puentes (3 × 225 kW = 675 kW, D = 29 m)',
+    verdict: 'mixto',
+    verdictLabel: 'Hito arquitectónico · Operación intermitente',
+    theoreticalText: '1,1 – 1,3 GWh/año (11 – 15% del consumo)',
+    realText: 'Operación parcial (~50% del tiempo estimado; sensible a dirección)',
+    cfRealPct: 18.0,
+    cfActivePct: 22.0,
+    standbyNote: 'Estudios CFD de la Univ. Tecnológica de Eindhoven (B. Blocken) demostraron que el efecto embudo se degrada rápidamente con vientos oblicuos.',
+    physicsDiagnosis: 'Las torres en forma de vela canalizan el viento dominante del Golfo Pérsico (sector ±45°), pero los rotores fijos no pueden orientarse a vientos laterales.',
+    source: 'Atkins / TU Eindhoven (Blocken, 2014)'
+  },
+  {
+    id: 'hakata',
+    title: 'Plataforma Flotante WindLens · Bahía de Hakata',
+    location: 'Fukuoka, Japón · Univ. de Kyushu',
+    technology: 'DAWT Difusor con Brida (2 × 3 kW + 2 kW FV) y piloto 100 kW',
+    verdict: 'positivo',
+    verdictLabel: 'Aumento validado 2×–3× por diámetro de rotor',
+    theoreticalText: 'Factor 2× – 3× sobre rotor desnudo de igual D',
+    realText: 'Validado en túnel y bahía; -20 dB de ruido; salto a muros MRS offshore',
+    cfRealPct: 24.0,
+    cfActivePct: 28.0,
+    standbyNote: 'En configuraciones multirrotor (muro de lentes), la interferencia de flujo añade un +10–20% adicional sobre la suma individual.',
+    physicsDiagnosis: 'El entorno marino (z₀ ≈ 0,0002 m) ofrece flujo limpio y laminar donde el vórtice de baja presión de la brida trabaja con máxima estabilidad.',
+    source: 'Prof. Yuji Ohya, Kyushu University / REES Journal (2017–2026)'
+  },
+  {
+    id: 'doe-rural',
+    title: 'Minieólica Rural Certificada (DOE / PNNL)',
+    location: 'Granjas y pymes en EE. UU. (Minnesota, Iowa, NY)',
+    technology: 'Mini HAWT certificadas SWCC (Bergey 15, Eocycle S-16) en torres 24–36 m',
+    verdict: 'positivo',
+    verdictLabel: 'Rendimiento consistente con certificación',
+    theoreticalText: 'Curva SWCC / IEC 61400-12-1 a 5 – 6,5 m/s',
+    realText: 'Factor de capacidad medio real a 3 años: 16% (<100 kW) y 20% (mediana)',
+    cfRealPct: 16.0,
+    cfActivePct: 18.5,
+    standbyNote: 'El éxito depende de medir viento in situ, instalar torres ≥ 24 m libres de obstáculos y usar turbinas con curva SWCC/MCS auditada.',
+    physicsDiagnosis: 'Terreno abierto rural (z₀ = 0,03 m) + altura de buje adecuada colocan al rotor fuera de la subcapa de turbulencia superficial.',
+    source: 'U.S. DOE / PNNL Distributed Wind Market Report'
+  }
+];
