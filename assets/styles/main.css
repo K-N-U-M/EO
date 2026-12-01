@@ -12,69 +12,71 @@
   --airfoil-inset: 2px 14px 2px 14px;
   --airfoil-control: 3px 12px 3px 12px;
 
-  --bg-canvas: #070b12;
-  --bg-surface: rgba(13, 20, 32, 0.88);
-  --bg-elevated: rgba(19, 29, 46, 0.92);
-  --bg-subtle: rgba(24, 36, 56, 0.9);
-  --bg-inset: rgba(9, 14, 23, 0.88);
+  /* Paleta Corporativa CoopGeeni (Dark Earth & Olive) */
+  --bg-canvas: #12100a;
+  --bg-surface: rgba(26, 23, 16, 0.90);
+  --bg-elevated: rgba(36, 31, 21, 0.94);
+  --bg-subtle: rgba(48, 41, 27, 0.92);
+  --bg-inset: rgba(16, 14, 9, 0.92);
 
-  --border-hairline: rgba(148, 163, 184, 0.15);
-  --border-strong: rgba(148, 163, 184, 0.30);
+  --border-hairline: rgba(213, 208, 202, 0.14);
+  --border-strong: rgba(213, 208, 202, 0.30);
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #f5f3ef;
+  --text-secondary: #d5d0ca;
+  --text-muted: #9e978e;
 
-  --accent-wind: #22d3ee;       /* Cian aerodinámico */
-  --accent-wind-dim: rgba(34, 211, 238, 0.14);
-  --accent-wind-glow: rgba(34, 211, 238, 0.28);
-  --accent-energy: #10b981;     /* Esmeralda producción */
-  --accent-energy-dim: rgba(16, 185, 129, 0.14);
-  --accent-energy-glow: rgba(16, 185, 129, 0.26);
+  --accent-wind: #87b34c;       /* Verde oliva CoopGeeni (legible sobre oscuro) */
+  --accent-wind-dim: rgba(135, 179, 76, 0.16);
+  --accent-wind-glow: rgba(135, 179, 76, 0.32);
+  --accent-energy: #fde11a;     /* Amarillo solar CoopGeeni */
+  --accent-energy-dim: rgba(253, 225, 26, 0.14);
+  --accent-energy-glow: rgba(253, 225, 26, 0.28);
   --accent-warn: #f59e0b;       /* Ámbar límite / precaución */
-  --accent-warn-dim: rgba(245, 158, 11, 0.14);
-  --accent-loss: #f43f5e;       /* Coral pérdidas / brecha real */
-  --accent-loss-dim: rgba(244, 63, 94, 0.14);
-  --accent-ref: #38bdf8;        /* Azul referencia Betz / offshore */
+  --accent-warn-dim: rgba(245, 158, 11, 0.15);
+  --accent-loss: #e85d5d;       /* Coral cálido pérdidas / brecha */
+  --accent-loss-dim: rgba(232, 93, 93, 0.15);
+  --accent-ref: #6c913b;        /* Verde oliva primario */
 
-  --spotlight-color: rgba(34, 211, 238, 0.12);
-  --shadow-card: 0 10px 30px -12px rgba(2, 6, 23, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --shadow-card-hover: 0 18px 42px -12px rgba(2, 6, 23, 0.88), 0 0 26px -6px rgba(34, 211, 238, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  --glass-nav: rgba(7, 11, 18, 0.80);
-  --tunnel-bg: #050911;
+  --spotlight-color: rgba(135, 179, 76, 0.13);
+  --shadow-card: 0 10px 30px -12px rgba(10, 8, 4, 0.78), inset 0 1px 0 rgba(253, 225, 26, 0.04);
+  --shadow-card-hover: 0 18px 42px -12px rgba(10, 8, 4, 0.90), 0 0 26px -6px rgba(135, 179, 76, 0.28), inset 0 1px 0 rgba(253, 225, 26, 0.10);
+  --glass-nav: rgba(18, 16, 10, 0.84);
+  --tunnel-bg: #100e09;
 }
 
 [data-theme="light"] {
-  --bg-canvas: #f4f7fc;
-  --bg-surface: rgba(255, 255, 255, 0.92);
-  --bg-elevated: rgba(248, 250, 252, 0.95);
-  --bg-subtle: rgba(238, 242, 247, 0.95);
-  --bg-inset: rgba(241, 245, 249, 0.95);
+  /* Paleta Corporativa CoopGeeni (Light Stone & Olive) */
+  --bg-canvas: #f5f3ef;
+  --bg-surface: rgba(255, 255, 255, 0.94);
+  --bg-elevated: rgba(238, 235, 230, 0.96);
+  --bg-subtle: rgba(213, 208, 202, 0.50);
+  --bg-inset: rgba(245, 243, 239, 0.95);
 
-  --border-hairline: rgba(15, 23, 42, 0.10);
-  --border-strong: rgba(15, 23, 42, 0.22);
+  --border-hairline: rgba(71, 61, 34, 0.14);
+  --border-strong: rgba(71, 61, 34, 0.28);
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: #2e2715;
+  --text-secondary: #473d22;
+  --text-muted: #726853;
 
-  --accent-wind: #0284c7;
-  --accent-wind-dim: rgba(2, 132, 199, 0.11);
-  --accent-wind-glow: rgba(2, 132, 199, 0.22);
-  --accent-energy: #059669;
-  --accent-energy-dim: rgba(5, 150, 105, 0.11);
-  --accent-energy-glow: rgba(5, 150, 105, 0.22);
-  --accent-warn: #d97706;
-  --accent-warn-dim: rgba(217, 119, 6, 0.12);
-  --accent-loss: #e11d48;
-  --accent-loss-dim: rgba(225, 29, 72, 0.11);
-  --accent-ref: #0369a1;
+  --accent-wind: #5c7e31;
+  --accent-wind-dim: rgba(108, 145, 59, 0.13);
+  --accent-wind-glow: rgba(108, 145, 59, 0.24);
+  --accent-energy: #a68900;
+  --accent-energy-dim: rgba(253, 225, 26, 0.22);
+  --accent-energy-glow: rgba(212, 178, 0, 0.25);
+  --accent-warn: #c26a00;
+  --accent-warn-dim: rgba(217, 119, 6, 0.13);
+  --accent-loss: #c93b3b;
+  --accent-loss-dim: rgba(201, 59, 59, 0.12);
+  --accent-ref: #473d22;
 
-  --spotlight-color: rgba(2, 132, 199, 0.09);
-  --shadow-card: 0 8px 24px -12px rgba(15, 23, 42, 0.10), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-card-hover: 0 18px 36px -12px rgba(15, 23, 42, 0.16), 0 0 22px -6px rgba(2, 132, 199, 0.20);
-  --glass-nav: rgba(244, 247, 252, 0.86);
-  --tunnel-bg: #0a1220;
+  --spotlight-color: rgba(108, 145, 59, 0.10);
+  --shadow-card: 0 8px 24px -12px rgba(71, 61, 34, 0.14), 0 1px 2px rgba(71, 61, 34, 0.05);
+  --shadow-card-hover: 0 18px 36px -12px rgba(71, 61, 34, 0.20), 0 0 22px -6px rgba(108, 145, 59, 0.22);
+  --glass-nav: rgba(245, 243, 239, 0.90);
+  --tunnel-bg: #14120b;
 }
 
 /* Base & Tipografía */
@@ -348,8 +350,8 @@ header, main, footer {
   position: relative;
   overflow: hidden;
   border-radius: 3px 16px 3px 16px !important;
-  background: linear-gradient(135deg, #22d3ee, #10b981);
-  color: #041018;
+  background: linear-gradient(135deg, #87b34c, #fde11a);
+  color: #1c170b;
   box-shadow: 0 8px 24px -6px var(--accent-wind-glow);
   transition:
     transform var(--hover-dur) var(--hover-ease),

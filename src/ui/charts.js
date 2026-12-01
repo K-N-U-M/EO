@@ -9,16 +9,16 @@
 function getThemeColors() {
   const isLight = document.documentElement.getAttribute('data-theme') === 'light';
   return {
-    text: isLight ? '#475569' : '#94a3b8',
-    grid: isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.12)',
-    tooltipBg: isLight ? '#0f172a' : '#090e17',
-    tooltipBorder: isLight ? '#334155' : 'rgba(148, 163, 184, 0.25)',
-    wind: isLight ? '#0284c7' : '#22d3ee',
-    windFill: isLight ? 'rgba(2, 132, 199, 0.14)' : 'rgba(34, 211, 238, 0.14)',
-    energy: isLight ? '#059669' : '#10b981',
-    energyFill: isLight ? 'rgba(5, 150, 105, 0.16)' : 'rgba(16, 185, 129, 0.18)',
-    warn: isLight ? '#d97706' : '#f59e0b',
-    loss: isLight ? '#e11d48' : '#f43f5e'
+    text: isLight ? '#473d22' : '#d5d0ca',
+    grid: isLight ? 'rgba(71, 61, 34, 0.10)' : 'rgba(213, 208, 202, 0.12)',
+    tooltipBg: isLight ? '#2e2715' : '#12100a',
+    tooltipBorder: isLight ? '#473d22' : 'rgba(213, 208, 202, 0.28)',
+    wind: isLight ? '#5c7e31' : '#87b34c',
+    windFill: isLight ? 'rgba(108, 145, 59, 0.16)' : 'rgba(135, 179, 76, 0.16)',
+    energy: isLight ? '#a68900' : '#fde11a',
+    energyFill: isLight ? 'rgba(253, 225, 26, 0.24)' : 'rgba(253, 225, 26, 0.18)',
+    warn: isLight ? '#c26a00' : '#f59e0b',
+    loss: isLight ? '#c93b3b' : '#e85d5d'
   };
 }
 

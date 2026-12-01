@@ -242,11 +242,11 @@ export class PageEffects {
     for (const p of this.particles) {
       const a = isLight ? p.alpha * 0.55 : p.alpha;
       const color = p.isEmerald
-        ? (isLight ? `rgba(5, 150, 105, ${a})` : `rgba(16, 185, 129, ${a})`)
-        : (isLight ? `rgba(2, 132, 199, ${a})` : `rgba(34, 211, 238, ${a})`);
+        ? (isLight ? `rgba(166, 137, 0, ${a})` : `rgba(253, 225, 26, ${a})`)
+        : (isLight ? `rgba(108, 145, 59, ${a})` : `rgba(135, 179, 76, ${a})`);
 
       const grad = ctx.createLinearGradient(p.x - p.len, p.y, p.x, p.y);
-      grad.addColorStop(0, 'rgba(34, 211, 238, 0)');
+      grad.addColorStop(0, 'rgba(135, 179, 76, 0)');
       grad.addColorStop(1, color);
 
       ctx.strokeStyle = grad;
