@@ -30,24 +30,37 @@
   <!-- Chart.js 4.4 para gráficas interactivas responsivas -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
 
-  <!-- Sistema de diseño dual (Dark Aerospace / Light Scientific) -->
+  <!-- Sistema de diseño dual + motor de animaciones -->
   <link rel="stylesheet" href="./assets/styles/main.css" />
 </head>
 <body data-mode="didactic" class="min-h-screen selection:bg-cyan-500/20">
+
+  <!-- Barra luminosa de progreso de lectura -->
+  <div id="scrollProgressBar" aria-hidden="true"></div>
+
+  <!-- Capa ambiental: orbes flotantes suaves + partículas de viento reactivas al cursor -->
+  <div class="ambient-orbs" aria-hidden="true">
+    <div class="ambient-orb ambient-orb--wind"></div>
+    <div class="ambient-orb ambient-orb--energy"></div>
+    <div class="ambient-orb ambient-orb--warn"></div>
+  </div>
+  <canvas id="ambientWindCanvas" aria-hidden="true"></canvas>
 
   <!-- ======================================================================
        HEADER / NAVEGACIÓN DE PRECISIÓN
        ====================================================================== -->
   <header class="sticky top-0 z-40 nav-glass">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-      <!-- Marca -->
-      <a href="#heroSection" class="flex items-center gap-2.5 shrink-0">
-        <svg class="w-7 h-7 text-wind" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <circle cx="16" cy="14" r="2.2" fill="currentColor" />
-          <path d="M16 11.8L14.2 3.2C14.1 2.5 14.9 2.1 15.4 2.5L17.4 11.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-          <path d="M17.9 15.1L26.1 17.8C26.8 18 26.7 19 26 19.1L17.3 16.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-          <path d="M14.1 15.1L5.9 17.8C5.2 18 5.3 19 6 19.1L14.7 16.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      <!-- Marca con rotor girando según la velocidad del viento -->
+      <a href="#heroSection" class="flex items-center gap-2.5 shrink-0 group">
+        <svg id="brandRotorSvg" class="w-7 h-7 text-wind transition-transform duration-300 group-hover:scale-110" viewBox="0 0 32 32" fill="none" aria-hidden="true">
           <path d="M16 16.5V29M12 29H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
+          <g class="rotor-blades">
+            <path d="M16 11.8L14.2 3.2C14.1 2.5 14.9 2.1 15.4 2.5L17.4 11.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M17.9 15.1L26.1 17.8C26.8 18 26.7 19 26 19.1L17.3 16.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M14.1 15.1L5.9 17.8C5.2 18 5.3 19 6 19.1L14.7 16.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </g>
+          <circle cx="16" cy="14" r="2.2" fill="currentColor" />
         </svg>
         <div class="leading-tight">
           <div class="font-display font-bold text-sm sm:text-base tracking-tight text-primary-var">AERO·LAB</div>
@@ -55,23 +68,28 @@
         </div>
       </a>
 
-      <!-- Enlaces de secciones -->
+      <!-- Enlaces de secciones con subrayado deslizante + scroll-spy -->
       <nav aria-label="Navegación principal" class="hidden lg:flex items-center gap-5 text-xs font-medium text-secondary-var">
-        <a href="#techSection" class="hover:text-[var(--text-primary)] transition-colors">Tecnologías</a>
-        <a href="#simulatorSection" class="hover:text-[var(--text-primary)] transition-colors">Simulador</a>
-        <a href="#auditSection" class="hover:text-[var(--text-primary)] transition-colors">Fórmulas SI</a>
-        <a href="#comparatorSection" class="hover:text-[var(--text-primary)] transition-colors">Comparador</a>
-        <a href="#casesSection" class="hover:text-[var(--text-primary)] transition-colors">Casos Reales</a>
-        <a href="#certSection" class="hover:text-[var(--text-primary)] transition-colors">Certificaciones</a>
+        <a href="#techSection" class="nav-link hover:text-[var(--text-primary)]">Tecnologías</a>
+        <a href="#simulatorSection" class="nav-link hover:text-[var(--text-primary)]">Simulador</a>
+        <a href="#auditSection" class="nav-link hover:text-[var(--text-primary)]">Fórmulas SI</a>
+        <a href="#comparatorSection" class="nav-link hover:text-[var(--text-primary)]">Comparador</a>
+        <a href="#casesSection" class="nav-link hover:text-[var(--text-primary)]">Casos Reales</a>
+        <a href="#certSection" class="nav-link hover:text-[var(--text-primary)]">Certificaciones</a>
       </nav>
 
       <!-- Controles globales -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2">
         <!-- Selector Didáctico / Auditoría Física -->
         <div class="surface-elevated p-0.5 rounded-lg flex items-center text-[11px]" role="group" aria-label="Nivel de profundidad">
           <button id="modeDidacticBtn" type="button" class="pill-tab active border-0 px-2.5 py-1 rounded-md cursor-pointer">Didáctico</button>
           <button id="modeAuditBtn" type="button" class="pill-tab border-0 px-2.5 py-1 rounded-md cursor-pointer">Auditoría Física</button>
         </div>
+
+        <!-- Toggle FX / Partículas -->
+        <button id="fxToggleBtn" type="button" class="pill-tab active text-[11px] font-mono-tech px-2 py-1.5 rounded-lg cursor-pointer hidden sm:inline-flex" title="Activar o desactivar partículas y efectos visuales">
+          FX
+        </button>
 
         <!-- Tema Oscuro / Claro -->
         <button id="themeToggleBtn" type="button" class="pill-tab text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer hidden sm:inline-flex items-center gap-1.5" title="Cambiar tema visual">
@@ -99,7 +117,7 @@
     <section id="heroSection" class="pt-8 sm:pt-12 pb-12">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <!-- Narrativa científica -->
-        <div class="lg:col-span-5 space-y-5">
+        <div class="lg:col-span-5 space-y-5" data-reveal="left">
           <div class="font-mono-tech text-xs uppercase tracking-widest text-wind font-semibold">
             Estudio Físico-Ingenieril · IEC 61400-2 · España / UE
           </div>
@@ -112,22 +130,22 @@
 
           <!-- Indicadores clave de realidad física -->
           <div class="grid grid-cols-3 gap-3 pt-1">
-            <div class="surface-card rounded-xl p-3">
+            <div class="surface-card card-interactive rounded-xl p-3" data-reveal="up" data-stagger="1">
               <div class="font-mono-tech text-lg sm:text-xl font-bold text-wind">59,26%</div>
               <div class="text-[11px] text-muted-var mt-0.5">Límite de Betz (16/27)</div>
             </div>
-            <div class="surface-card rounded-xl p-3">
+            <div class="surface-card card-interactive rounded-xl p-3" data-reveal="up" data-stagger="2">
               <div class="font-mono-tech text-lg sm:text-xl font-bold text-loss">0,85%</div>
               <div class="text-[11px] text-muted-var mt-0.5">CF urbano Warwick</div>
             </div>
-            <div class="surface-card rounded-xl p-3">
+            <div class="surface-card card-interactive rounded-xl p-3" data-reveal="up" data-stagger="3">
               <div class="font-mono-tech text-lg sm:text-xl font-bold text-energy">16–38%</div>
               <div class="text-[11px] text-muted-var mt-0.5">CF rural certificado</div>
             </div>
           </div>
 
           <div class="flex flex-wrap gap-3 pt-2">
-            <a href="#simulatorSection" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-cyan-500 text-slate-950 hover:bg-cyan-400 transition-colors">
+            <a href="#simulatorSection" class="btn-glow inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold">
               Abrir Simulador Físico
             </a>
             <a href="#comparatorSection" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold pill-tab">
@@ -137,7 +155,7 @@
         </div>
 
         <!-- Túnel de Viento 2D en Canvas -->
-        <div class="lg:col-span-7">
+        <div class="lg:col-span-7" data-reveal="right">
           <div class="surface-card rounded-2xl p-3 sm:p-4">
             <!-- Selector de tecnología aerodinámica -->
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -148,7 +166,7 @@
                 <button type="button" data-tunnel-tab="dawt" class="pill-tab text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">WindLens DAWT</button>
                 <button type="button" data-tunnel-tab="awe" class="pill-tab text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">Cometa AWE</button>
               </div>
-              <button id="tunnelPauseBtn" type="button" class="text-[11px] font-mono-tech text-secondary-var hover:text-[var(--text-primary)] cursor-pointer">
+              <button id="tunnelPauseBtn" type="button" class="text-[11px] font-mono-tech text-secondary-var hover:text-[var(--text-primary)] transition-colors cursor-pointer">
                 Pausar flujo
               </button>
             </div>
@@ -195,7 +213,7 @@
          SECCIÓN 2: ATLAS DE TODAS LAS TECNOLOGÍAS EÓLICAS
          ==================================================================== -->
     <section id="techSection" class="py-12 border-t border-[var(--border-hairline)]">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7" data-reveal="up">
         <div>
           <div class="font-mono-tech text-xs uppercase tracking-widest text-wind font-semibold">01 · Taxonomía Aerodinámica</div>
           <h2 class="font-display text-2xl sm:text-3xl font-bold text-primary-var mt-1">
@@ -214,7 +232,7 @@
          SECCIÓN 3: SIMULADOR FÍSICO INTERACTIVO Y GRÁFICAS DINÁMICAS
          ==================================================================== -->
     <section id="simulatorSection" class="py-12 border-t border-[var(--border-hairline)]">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6" data-reveal="up">
         <div>
           <div class="font-mono-tech text-xs uppercase tracking-widest text-energy font-semibold">02 · Laboratorio de Simulación SI</div>
           <h2 class="font-display text-2xl sm:text-3xl font-bold text-primary-var mt-1">
@@ -227,7 +245,7 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <!-- Panel de Parámetros Físicos -->
-        <aside class="lg:col-span-4 surface-card rounded-2xl p-5 space-y-4">
+        <aside class="lg:col-span-4 surface-card rounded-2xl p-5 space-y-4" data-reveal="left">
           <div>
             <label for="activeTurbineSelect" class="block text-xs font-semibold text-primary-var mb-1.5">
               Modelo Real Seleccionado (13 verificados)
@@ -336,22 +354,22 @@
         <div class="lg:col-span-8 space-y-5">
           <!-- KPIs -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-            <div class="surface-card rounded-2xl p-4">
+            <div class="surface-card card-interactive rounded-2xl p-4" data-reveal="scale" data-stagger="0">
               <div class="text-[11px] uppercase tracking-wider text-muted-var font-semibold">AEP Real Neta</div>
               <div id="kpiAepReal" class="font-mono-tech text-2xl sm:text-3xl font-bold text-energy mt-1">—</div>
               <div id="kpiAepGap" class="text-xs font-mono-tech text-secondary-var mt-1">—</div>
             </div>
-            <div class="surface-card rounded-2xl p-4">
+            <div class="surface-card card-interactive rounded-2xl p-4" data-reveal="scale" data-stagger="1">
               <div class="text-[11px] uppercase tracking-wider text-muted-var font-semibold">Factor de Capacidad</div>
               <div id="kpiCfReal" class="font-mono-tech text-2xl sm:text-3xl font-bold text-wind mt-1">—</div>
               <div id="kpiCfSub" class="text-[11px] text-secondary-var mt-1">—</div>
             </div>
-            <div class="surface-card rounded-2xl p-4">
+            <div class="surface-card card-interactive rounded-2xl p-4" data-reveal="scale" data-stagger="2">
               <div class="text-[11px] uppercase tracking-wider text-muted-var font-semibold">Viento en Buje v̄(z)</div>
               <div id="kpiVhub" class="font-mono-tech text-2xl sm:text-3xl font-bold text-primary-var mt-1">—</div>
               <div id="kpiRhoSub" class="text-[11px] text-secondary-var mt-1">—</div>
             </div>
-            <div class="surface-card rounded-2xl p-4">
+            <div class="surface-card card-interactive rounded-2xl p-4" data-reveal="scale" data-stagger="3">
               <div class="text-[11px] uppercase tracking-wider text-muted-var font-semibold">LCOE Real (EUR)</div>
               <div id="kpiLcoe" class="font-mono-tech text-2xl sm:text-3xl font-bold text-warn mt-1">—</div>
               <div id="kpiPayback" class="text-[11px] text-secondary-var mt-1">—</div>
@@ -359,11 +377,11 @@
           </div>
 
           <!-- Ficha Física del Modelo Activo -->
-          <div id="activeModelMeta" class="surface-card rounded-2xl p-4 sm:p-5"></div>
+          <div id="activeModelMeta" class="surface-card rounded-2xl p-4 sm:p-5" data-reveal="up"></div>
 
           <!-- Gráficas 1 y 2 -->
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-            <div class="surface-card rounded-2xl p-4 sm:p-5">
+            <div class="surface-card card-interactive rounded-2xl p-4 sm:p-5" data-reveal="up" data-stagger="0">
               <div class="flex items-center justify-between mb-3">
                 <h3 class="font-display text-sm font-bold text-primary-var">Curva de Potencia vs. Límite de Betz</h3>
                 <span class="font-mono-tech text-[10px] text-muted-var">P(v) · kW</span>
@@ -373,7 +391,7 @@
               </div>
             </div>
 
-            <div class="surface-card rounded-2xl p-4 sm:p-5">
+            <div class="surface-card card-interactive rounded-2xl p-4 sm:p-5" data-reveal="up" data-stagger="1">
               <div class="flex items-center justify-between mb-3">
                 <h3 class="font-display text-sm font-bold text-primary-var">Weibull f(v) y Contribución Energética</h3>
                 <span class="font-mono-tech text-[10px] text-muted-var">Ley cúbica v³</span>
@@ -385,7 +403,7 @@
           </div>
 
           <!-- Gráfica 3: Cascada de Pérdidas -->
-          <div class="surface-card rounded-2xl p-4 sm:p-5">
+          <div class="surface-card card-interactive rounded-2xl p-4 sm:p-5" data-reveal="up">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="font-display text-sm font-bold text-primary-var">Cascada de Pérdidas: AEP Catálogo → AEP Real Neta</h3>
@@ -405,7 +423,7 @@
          SECCIÓN 4: LABORATORIO DE FÓRMULAS AUDITABLES EN VIVO (SI)
          ==================================================================== -->
     <section id="auditSection" class="py-12 border-t border-[var(--border-hairline)]">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6" data-reveal="up">
         <div>
           <div class="font-mono-tech text-xs uppercase tracking-widest text-energy font-semibold">03 · Transparencia Matemática</div>
           <h2 class="font-display text-2xl sm:text-3xl font-bold text-primary-var mt-1">
@@ -424,7 +442,7 @@
          SECCIÓN 5: COMPARADOR CARA A CARA DE MODELOS REALES
          ==================================================================== -->
     <section id="comparatorSection" class="py-12 border-t border-[var(--border-hairline)]">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6" data-reveal="up">
         <div>
           <div class="font-mono-tech text-xs uppercase tracking-widest text-wind font-semibold">04 · Benchmarking Técnico</div>
           <h2 class="font-display text-2xl sm:text-3xl font-bold text-primary-var mt-1">
@@ -434,7 +452,7 @@
         <div id="comparePresetsBar" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-5">
+      <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-5" data-reveal="scale">
         <!-- Selectores de 3 modelos -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
@@ -477,7 +495,7 @@
          SECCIÓN 6: CASOS REALES DE CAMPO (ANÁLISIS FORENSE)
          ==================================================================== -->
     <section id="casesSection" class="py-12 border-t border-[var(--border-hairline)]">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6" data-reveal="up">
         <div>
           <div class="font-mono-tech text-xs uppercase tracking-widest text-loss font-semibold">05 · Evidencia Empírica</div>
           <h2 class="font-display text-2xl sm:text-3xl font-bold text-primary-var mt-1">
@@ -499,7 +517,7 @@
          SECCIÓN 7: CERTIFICACIONES Y REGLAS DE ORO DE INGENIERÍA
          ==================================================================== -->
     <section id="certSection" class="py-12 border-t border-[var(--border-hairline)]">
-      <div class="mb-6">
+      <div class="mb-6" data-reveal="up">
         <div class="font-mono-tech text-xs uppercase tracking-widest text-wind font-semibold">06 · Normativa Internacional & España / UE</div>
         <h2 class="font-display text-2xl sm:text-3xl font-bold text-primary-var mt-1">
           Certificaciones Exigibles y Reglas de Emplazamiento
@@ -509,24 +527,24 @@
       <div id="certificationsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8"></div>
 
       <!-- Checklist práctico de ingeniería -->
-      <div class="surface-card rounded-2xl p-5 sm:p-6">
+      <div class="surface-card rounded-2xl p-5 sm:p-6" data-reveal="scale">
         <h3 class="font-display text-lg font-bold text-primary-var mb-3">
           Reglas de Oro antes de Invertir en Mini o Microeólica
         </h3>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs text-secondary-var leading-relaxed">
-          <div class="surface-inset rounded-xl p-4">
+          <div class="surface-inset rounded-xl p-4 transition-transform duration-200 hover:-translate-y-1">
             <div class="font-mono-tech text-wind font-bold mb-1">01 · Regla de los 9 m / 150 m</div>
             La parte inferior del rotor debe quedar al menos <strong>9 metros por encima</strong> de cualquier edificio o árbol en un radio de <strong>150 metros</strong> para evitar turbulencia destructiva.
           </div>
-          <div class="surface-inset rounded-xl p-4">
+          <div class="surface-inset rounded-xl p-4 transition-transform duration-200 hover:-translate-y-1">
             <div class="font-mono-tech text-energy font-bold mb-1">02 · Umbral de v̄ ≥ 5,0 m/s</div>
             Por debajo de 4,5–5,0 m/s de media anual real en buje, la solar fotovoltaica (~0,06–0,10 €/kWh) supera ampliamente a cualquier microturbina en coste y fiabilidad.
           </div>
-          <div class="surface-inset rounded-xl p-4">
+          <div class="surface-inset rounded-xl p-4 transition-transform duration-200 hover:-translate-y-1">
             <div class="font-mono-tech text-warn font-bold mb-1">03 · Exige AEP a 5 m/s</div>
             Desconfía de fichas que solo muestran "potencia pico a 15 m/s" o "arranque a 2 m/s" (start-up sin carga). Pide ensayos <strong>IEC 61400-12-1, SWCC o MCS</strong>.
           </div>
-          <div class="surface-inset rounded-xl p-4">
+          <div class="surface-inset rounded-xl p-4 transition-transform duration-200 hover:-translate-y-1">
             <div class="font-mono-tech text-loss font-bold mb-1">04 · Hibridación Inteligente</div>
             El mayor valor de la microeólica certificada no es competir con la red urbana, sino <strong>complementar solar FV en invierno y de noche</strong> en zonas aisladas o rurales ventosas.
           </div>

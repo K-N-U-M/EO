@@ -2,7 +2,7 @@
  * Orquestador Principal de AERO·LAB // Observatorio Eólico de Precisión
  */
 
-import { TECH_FAMILIES, TURBINES, getTurbineById } from '../data/turbines.js';
+import { TECH_FAMILIES, getTurbineById } from '../data/turbines.js';
 import { FIELD_CASES } from '../data/cases.js';
 import { CERTIFICATIONS, SITE_PRESETS } from '../data/certifications.js';
 import { simulateTurbine, calcStrouhalFreq } from '../physics/engine.js';
@@ -10,10 +10,12 @@ import { buildAuditEquations } from '../physics/formulas.js';
 import { WindTunnelCanvas } from './windTunnel.js';
 import { ChartsController } from './charts.js';
 import { COMPARE_PRESETS, renderComparatorTable, populateTurbineSelects } from './comparator.js';
+import { PageEffects } from './effects.js';
 
 const state = {
   theme: 'dark',
   mode: 'didactic', // 'didactic' | 'audit'
+  fxEnabled: true,
   activeTurbineId: 'bergey15',
   tunnelMode: 'hawt',
   compareIds: ['bergey15', 'qr6', 'windlens_3kw'],
@@ -36,7 +38,9 @@ const state = {
 
 let tunnel = null;
 let charts = null;
+let effects = null;
 let lastSimulation = null;
+let hasInitialized = false;
 
 function fmtInt(n) {
   if (!Number.isFinite(n)) return '—';
@@ -78,8 +82,8 @@ function renderTechFamilies() {
   };
 
   container.innerHTML = TECH_FAMILIES.map(
-    (tech) => `
-    <article class="surface-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+    (tech, idx) => `
+    <article class="surface-card card-interactive rounded-2xl p-5 flex flex-col justify-between gap-4" data-reveal="up" data-stagger="${idx % 3}">
       <div>
         <div class="flex items-center justify-between gap-2 mb-3">
           <span class="font-mono-tech text-xs font-bold px-2.5 py-1 rounded-md bg-wind-dim text-wind">${tech.code}</span>
@@ -144,6 +148,8 @@ function renderTechFamilies() {
       $('heroSection')?.scrollIntoView({ behavior: 'smooth' });
     });
   });
+
+  effects?.observeReveals(container);
 }
 
 function renderSitePresets() {
@@ -175,7 +181,7 @@ function renderSitePresets() {
       state.site.turbulenceTI = preset.turbulenceTI;
       state.site.yawDeg = preset.yawDeg;
       syncControlsFromState();
-      updateAll();
+      updateAll(true);
       renderSitePresets();
     });
   });
@@ -203,10 +209,10 @@ function renderFieldCases() {
     'doe-rural': { preset: 'rural_open', model: 'bergey15', hub: 24 }
   };
 
-  container.innerHTML = filtered.map((c) => {
+  container.innerHTML = filtered.map((c, idx) => {
     const rep = replicateAction[c.id];
     return `
-    <article class="surface-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+    <article class="surface-card card-interactive rounded-2xl p-5 flex flex-col justify-between gap-4" data-reveal="up" data-stagger="${idx % 3}">
       <div>
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <span class="text-[11px] font-semibold px-2.5 py-1 rounded-md ${badgeStyle[c.verdict]}">${c.verdictLabel}</span>
@@ -256,10 +262,12 @@ function renderFieldCases() {
       selectTurbine(cfg.model, false);
       syncControlsFromState();
       renderSitePresets();
-      updateAll();
+      updateAll(true);
       $('simulatorSection')?.scrollIntoView({ behavior: 'smooth' });
     });
   });
+
+  effects?.observeReveals(container);
 }
 
 function renderCertifications() {
@@ -267,8 +275,8 @@ function renderCertifications() {
   if (!container) return;
 
   container.innerHTML = CERTIFICATIONS.map(
-    (cert) => `
-    <article class="surface-card rounded-2xl p-5 flex flex-col gap-2.5">
+    (cert, idx) => `
+    <article class="surface-card card-interactive rounded-2xl p-5 flex flex-col gap-2.5" data-reveal="up" data-stagger="${idx % 3}">
       <div class="flex items-center justify-between gap-2">
         <span class="font-mono-tech text-xs font-bold text-wind">${cert.code}</span>
         <span class="text-[11px] text-muted-var">${cert.region}</span>
@@ -278,6 +286,8 @@ function renderCertifications() {
       <p class="text-xs text-secondary-var leading-relaxed didactic-note mt-1">${cert.whyItMatters}</p>
     </article>`
   ).join('');
+
+  effects?.observeReveals(container);
 }
 
 function renderAuditEquations(sim) {
@@ -288,7 +298,7 @@ function renderAuditEquations(sim) {
   container.innerHTML = eqs
     .map(
       (eq) => `
-      <div class="surface-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+      <div class="surface-card card-interactive rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
         <div>
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono-tech text-[11px] font-bold text-energy">ECUACIÓN ${eq.step}</span>
@@ -322,7 +332,7 @@ function selectTurbine(id, useDefaultHub = true) {
   if (sel) sel.value = t.id;
   setTunnelMode(t.tunnelMode);
   syncControlsFromState();
-  updateAll();
+  updateAll(true);
 }
 
 function setTunnelMode(mode) {
@@ -441,12 +451,18 @@ function updateLabelsAndKPIs(sim) {
   `;
 }
 
-function updateAll() {
+function updateAll(withPulse = false) {
   const turbine = getTurbineById(state.activeTurbineId);
   const sim = simulateTurbine(turbine, state.site);
   lastSimulation = sim;
 
   updateLabelsAndKPIs(sim);
+
+  // Sincronizar velocidad de viento con partículas ambientales y rotor del logo
+  effects?.setWindSpeed(sim.shear.vHub);
+  if (withPulse && hasInitialized) {
+    effects?.pulseElements(['kpiAepReal', 'kpiCfReal', 'kpiVhub', 'kpiLcoe', 'hudPowerNow']);
+  }
 
   // Actualizar Túnel de Viento 2D
   tunnel?.updatePhysics({
@@ -484,7 +500,15 @@ function bindEvents() {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', state.theme);
     $('themeToggleLabel').textContent = state.theme === 'dark' ? 'Modo Claro' : 'Modo Oscuro';
+    effects?.setTheme(state.theme);
     updateAll();
+  });
+
+  // Toggle FX (Partículas y Animaciones Ambientales)
+  $('fxToggleBtn')?.addEventListener('click', () => {
+    state.fxEnabled = !state.fxEnabled;
+    $('fxToggleBtn').classList.toggle('active', state.fxEnabled);
+    effects?.setEnabled(state.fxEnabled);
   });
 
   // Modo Didáctico vs. Auditoría Física
@@ -515,7 +539,7 @@ function bindEvents() {
     state.activePresetId = '';
     syncControlsFromState();
     renderSitePresets();
-    updateAll();
+    updateAll(false);
   });
 
   // Selector de modelo activo en Simulador
@@ -530,7 +554,10 @@ function bindEvents() {
       state.activePresetId = '';
       if (key === 'vRef' && $('heroWindSlider')) $('heroWindSlider').value = state.site.vRef;
       renderSitePresets();
-      updateAll();
+      updateAll(false);
+    });
+    $(id)?.addEventListener('change', () => {
+      effects?.pulseElements(['kpiAepReal', 'kpiCfReal', 'kpiVhub', 'kpiLcoe']);
     });
   };
 
@@ -550,7 +577,7 @@ function bindEvents() {
   cmpSelects.forEach((sel, idx) => {
     sel?.addEventListener('change', (e) => {
       state.compareIds[idx] = e.target.value;
-      updateAll();
+      updateAll(false);
     });
   });
 
@@ -562,7 +589,7 @@ function bindEvents() {
       cmpSelects.forEach((s, i) => {
         if (s) s.value = state.compareIds[i];
       });
-      updateAll();
+      updateAll(false);
     });
   });
 
@@ -570,14 +597,14 @@ function bindEvents() {
     state.compareChartMode = 'aep';
     $('cmpChartAepBtn').classList.add('active');
     $('cmpChartCurveBtn').classList.remove('active');
-    updateAll();
+    updateAll(false);
   });
 
   $('cmpChartCurveBtn')?.addEventListener('click', () => {
     state.compareChartMode = 'curve';
     $('cmpChartCurveBtn').classList.add('active');
     $('cmpChartAepBtn').classList.remove('active');
-    updateAll();
+    updateAll(false);
   });
 
   // Filtros de Casos Reales
@@ -631,6 +658,11 @@ function init() {
   document.documentElement.setAttribute('data-theme', state.theme);
   document.body.setAttribute('data-mode', state.mode);
 
+  // Inicializar motor de efectos, partículas ambientales y scroll-reveals
+  effects = new PageEffects();
+  state.fxEnabled = effects.enabled;
+  $('fxToggleBtn')?.classList.toggle('active', state.fxEnabled);
+
   // Poblar selectores de modelos
   populateTurbineSelects([$('activeTurbineSelect')], [state.activeTurbineId]);
   populateTurbineSelects([$('cmpSelect0'), $('cmpSelect1'), $('cmpSelect2')], state.compareIds);
@@ -657,7 +689,8 @@ function init() {
   syncControlsFromState();
   bindEvents();
   setTunnelMode(state.tunnelMode);
-  updateAll();
+  updateAll(false);
+  hasInitialized = true;
 }
 
 document.addEventListener('DOMContentLoaded', init);
