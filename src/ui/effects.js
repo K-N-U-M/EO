@@ -196,8 +196,7 @@ export class PageEffects {
       phase: Math.random() * Math.PI * 2,
       size: 0.9 + Math.random() * 1.4,
       alpha: 0.14 + Math.random() * 0.34,
-      isEmerald: Math.random() > 0.72,
-      vyBoost: 0
+      isEmerald: Math.random() > 0.72
     };
   }
 

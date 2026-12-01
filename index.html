@@ -4,14 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AERO·LAB — Estudio Comparativo y Simulador Físico de Tecnologías Eólicas</title>
-  <meta name="description" content="Observatorio científico interactivo de tecnologías eólicas: estudio comparativo profundo de mini y microeólica frente a tecnologías disruptivas (Vortex Bladeless, WindLens DAWT, Cometas AWE y BAWT), con simulador físico auditable en unidades SI y túnel de viento 2D." />
+  <meta name="description" content="Observatorio científico interactivo de tecnologías eólicas: estudio comparativo profundo de 9 familias tecnológicas y 22 modelos reales (pico, micro, mini, Savonius, VAWT, Vortex Bladeless, WindLens DAWT, Aeromine Bernoulli, Cometas AWE, BAWT y Offshore 20 MW), con simulador físico auditable en unidades SI y túnel de viento 2D." />
 
-  <!-- Tipografía técnica y editorial de alta legibilidad -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS v3 Play CDN (despliegue directo sin build en GitHub Pages) -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -27,10 +25,7 @@
     };
   </script>
 
-  <!-- Chart.js 4.4 para gráficas interactivas responsivas -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
-
-  <!-- Sistema de diseño dual + motor de animaciones -->
   <link rel="stylesheet" href="./assets/styles/main.css" />
 </head>
 <body data-mode="didactic" class="min-h-screen selection:bg-cyan-500/20">
@@ -38,7 +33,7 @@
   <!-- Barra luminosa de progreso de lectura -->
   <div id="scrollProgressBar" aria-hidden="true"></div>
 
-  <!-- Capa ambiental: orbes flotantes suaves + partículas de viento reactivas al cursor -->
+  <!-- Capa ambiental: orbes flotantes + partículas de viento reactivas al cursor -->
   <div class="ambient-orbs" aria-hidden="true">
     <div class="ambient-orb ambient-orb--wind"></div>
     <div class="ambient-orb ambient-orb--energy"></div>
@@ -51,7 +46,6 @@
        ====================================================================== -->
   <header class="sticky top-0 z-40 nav-glass">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-      <!-- Marca con rotor girando según la velocidad del viento -->
       <a href="#heroSection" class="flex items-center gap-2.5 shrink-0 group">
         <svg id="brandRotorSvg" class="w-7 h-7 text-wind transition-transform duration-300 group-hover:scale-110" viewBox="0 0 32 32" fill="none" aria-hidden="true">
           <path d="M16 16.5V29M12 29H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.65" />
@@ -68,7 +62,6 @@
         </div>
       </a>
 
-      <!-- Enlaces de secciones con subrayado deslizante + scroll-spy -->
       <nav aria-label="Navegación principal" class="hidden lg:flex items-center gap-5 text-xs font-medium text-secondary-var">
         <a href="#techSection" class="nav-link hover:text-[var(--text-primary)]">Tecnologías</a>
         <a href="#simulatorSection" class="nav-link hover:text-[var(--text-primary)]">Simulador</a>
@@ -78,33 +71,39 @@
         <a href="#certSection" class="nav-link hover:text-[var(--text-primary)]">Certificaciones</a>
       </nav>
 
-      <!-- Controles globales -->
       <div class="flex items-center gap-1.5 sm:gap-2">
-        <!-- Selector Didáctico / Auditoría Física -->
         <div class="surface-elevated p-0.5 rounded-lg flex items-center text-[11px]" role="group" aria-label="Nivel de profundidad">
           <button id="modeDidacticBtn" type="button" class="pill-tab active border-0 px-2.5 py-1 rounded-md cursor-pointer">Didáctico</button>
           <button id="modeAuditBtn" type="button" class="pill-tab border-0 px-2.5 py-1 rounded-md cursor-pointer">Auditoría Física</button>
         </div>
 
-        <!-- Toggle FX / Partículas -->
         <button id="fxToggleBtn" type="button" class="pill-tab active text-[11px] font-mono-tech px-2 py-1.5 rounded-lg cursor-pointer hidden sm:inline-flex" title="Activar o desactivar partículas y efectos visuales">
           FX
         </button>
 
-        <!-- Tema Oscuro / Claro -->
         <button id="themeToggleBtn" type="button" class="pill-tab text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer hidden sm:inline-flex items-center gap-1.5" title="Cambiar tema visual">
           <span id="themeToggleLabel">Modo Claro</span>
         </button>
 
-        <!-- Exportar JSON -->
         <button id="exportJsonBtn" type="button" class="pill-tab text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer hidden md:inline-flex" title="Descargar escenario simulado en JSON">
           JSON
         </button>
 
-        <!-- Imprimir / PDF -->
         <button id="printReportBtn" type="button" class="pill-tab text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer hidden md:inline-flex" title="Imprimir o guardar informe PDF">
           PDF
         </button>
+      </div>
+    </div>
+
+    <!-- Barra rápida móvil para tema, FX y exportación (antes ocultos en < 640px) -->
+    <div class="sm:hidden border-t border-[var(--border-hairline)] px-4 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+      <div class="flex items-center gap-1.5">
+        <button id="mobileThemeBtn" type="button" class="pill-tab px-2.5 py-1 rounded-md cursor-pointer">Modo Claro</button>
+        <button id="mobileFxBtn" type="button" class="pill-tab active font-mono-tech px-2 py-1 rounded-md cursor-pointer">FX</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="mobileJsonBtn" type="button" class="pill-tab font-mono-tech px-2 py-1 rounded-md cursor-pointer">JSON</button>
+        <button id="mobilePdfBtn" type="button" class="pill-tab font-mono-tech px-2 py-1 rounded-md cursor-pointer">PDF</button>
       </div>
     </div>
   </header>
@@ -112,23 +111,21 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
 
     <!-- ====================================================================
-         SECCIÓN 1: HERO + TÚNEL DE VIENTO 2D INTERACTIVO
+         SECCIÓN 1: HERO + TÚNEL DE VIENTO 2D INTERACTIVO (7 REGÍMENES)
          ==================================================================== -->
     <section id="heroSection" class="pt-8 sm:pt-12 pb-12">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <!-- Narrativa científica -->
         <div class="lg:col-span-5 space-y-5" data-reveal="left">
           <div class="font-mono-tech text-xs uppercase tracking-widest text-wind font-semibold">
-            Estudio Físico-Ingenieril · IEC 61400-2 · España / UE
+            Estudio Físico-Ingenieril · 9 Tecnologías · 22 Modelos Reales
           </div>
           <h1 class="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.08] text-primary-var">
             Física, Innovación y Realidad de la Energía Eólica
           </h1>
           <p class="text-sm sm:text-base text-secondary-var leading-relaxed">
-            Análisis riguroso de la <strong class="text-primary-var">mini y microeólica</strong> frente a las tecnologías disruptivas más avanzadas —<strong class="text-primary-var">Vortex Bladeless (VIV)</strong>, <strong class="text-primary-var">WindLens (DAWT)</strong>, <strong class="text-primary-var">Cometas AWE</strong> y <strong class="text-primary-var">turbinas en edificios (BAWT)</strong>— con ecuaciones auditables en tiempo real y evidencia forense de campo.
+            Estudio comparativo profundo desde la <strong class="text-primary-var">pico, micro y minieólica</strong> (HAWT, VAWT, Savonius) hasta la frontera disruptiva —<strong class="text-primary-var">Vortex Bladeless</strong>, <strong class="text-primary-var">WindLens DAWT</strong>, <strong class="text-primary-var">Aeromine Bernoulli</strong>, <strong class="text-primary-var">Cometas AWE</strong>, <strong class="text-primary-var">BAWT</strong> y <strong class="text-primary-var">Offshore Flotante / 20 MW</strong>.
           </p>
 
-          <!-- Indicadores clave de realidad física -->
           <div class="grid grid-cols-3 gap-3 pt-1">
             <div class="surface-card card-interactive rounded-xl p-3" data-reveal="up" data-stagger="1">
               <div class="font-mono-tech text-lg sm:text-xl font-bold text-wind">59,26%</div>
@@ -139,8 +136,8 @@
               <div class="text-[11px] text-muted-var mt-0.5">CF urbano Warwick</div>
             </div>
             <div class="surface-card card-interactive rounded-xl p-3" data-reveal="up" data-stagger="3">
-              <div class="font-mono-tech text-lg sm:text-xl font-bold text-energy">16–38%</div>
-              <div class="text-[11px] text-muted-var mt-0.5">CF rural certificado</div>
+              <div class="font-mono-tech text-lg sm:text-xl font-bold text-energy">22</div>
+              <div class="text-[11px] text-muted-var mt-0.5">Modelos (0,1 kW–20 MW)</div>
             </div>
           </div>
 
@@ -149,21 +146,21 @@
               Abrir Simulador Físico
             </a>
             <a href="#comparatorSection" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold pill-tab">
-              Comparar 13 Modelos Reales
+              Comparar 22 Modelos Reales
             </a>
           </div>
         </div>
 
-        <!-- Túnel de Viento 2D en Canvas -->
         <div class="lg:col-span-7" data-reveal="right">
           <div class="surface-card rounded-2xl p-3 sm:p-4">
-            <!-- Selector de tecnología aerodinámica -->
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Régimen del túnel de viento">
                 <button type="button" data-tunnel-tab="hawt" class="pill-tab active text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">HAWT 3P</button>
-                <button type="button" data-tunnel-tab="vawt" class="pill-tab text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">VAWT Helicoidal</button>
+                <button type="button" data-tunnel-tab="vawt" class="pill-tab text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">VAWT</button>
+                <button type="button" data-tunnel-tab="savonius" class="pill-tab text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">Savonius</button>
                 <button type="button" data-tunnel-tab="viv" class="pill-tab text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">Vortex VIV</button>
-                <button type="button" data-tunnel-tab="dawt" class="pill-tab text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">WindLens DAWT</button>
+                <button type="button" data-tunnel-tab="dawt" class="pill-tab text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">WindLens</button>
+                <button type="button" data-tunnel-tab="bawt" class="pill-tab text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">BAWT Venturi</button>
                 <button type="button" data-tunnel-tab="awe" class="pill-tab text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">Cometa AWE</button>
               </div>
               <button id="tunnelPauseBtn" type="button" class="text-[11px] font-mono-tech text-secondary-var hover:text-[var(--text-primary)] transition-colors cursor-pointer">
@@ -171,11 +168,9 @@
               </button>
             </div>
 
-            <!-- Viewport Canvas -->
             <div class="tunnel-viewport rounded-xl h-[270px] sm:h-[320px] w-full">
               <canvas id="windTunnelCanvas" class="w-full h-full block" aria-label="Simulación interactiva 2D del flujo de viento en túnel aerodinámico"></canvas>
 
-              <!-- Telemetría HUD sobre el túnel -->
               <div class="absolute top-3 left-3 right-3 flex flex-wrap gap-1.5 pointer-events-none">
                 <div class="tunnel-hud-chip rounded-lg px-2.5 py-1 text-[10px] font-mono-tech">
                   <span class="text-slate-400">v(z):</span> <strong id="hudWindHub" class="text-cyan-300">6,20 m/s</strong>
@@ -195,7 +190,6 @@
               </div>
             </div>
 
-            <!-- Barra rápida de viento sincronizada con el simulador -->
             <div class="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <p id="tunnelModeCaption" class="text-xs text-secondary-var flex-1"></p>
               <div class="flex items-center gap-2.5 sm:w-56 shrink-0">
@@ -210,19 +204,22 @@
     </section>
 
     <!-- ====================================================================
-         SECCIÓN 2: ATLAS DE TODAS LAS TECNOLOGÍAS EÓLICAS
+         SECCIÓN 2: ATLAS DE TODAS LAS TECNOLOGÍAS EÓLICAS (9 FAMILIAS)
          ==================================================================== -->
     <section id="techSection" class="py-12 border-t border-[var(--border-hairline)]">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7" data-reveal="up">
         <div>
-          <div class="font-mono-tech text-xs uppercase tracking-widest text-wind font-semibold">01 · Taxonomía Aerodinámica</div>
+          <div class="font-mono-tech text-xs uppercase tracking-widest text-wind font-semibold">01 · Taxonomía Aerodinámica Completa</div>
           <h2 class="font-display text-2xl sm:text-3xl font-bold text-primary-var mt-1">
-            Mini y Microeólica frente a la Frontera Disruptiva
+            Las 9 Familias Tecnológicas de la Energía Eólica
           </h2>
         </div>
-        <p class="text-xs sm:text-sm text-secondary-var max-w-xl">
-          Compara los principios físicos reales de cada familia. Activa <strong class="text-primary-var">Auditoría Física</strong> en la barra superior para desplegar las notas de aerodinámica avanzada en cada tarjeta.
-        </p>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-tech-filter="all" class="pill-tab active text-xs px-3 py-1.5 rounded-lg cursor-pointer">Todas (9)</button>
+          <button type="button" data-tech-filter="conventional" class="pill-tab text-xs px-3 py-1.5 rounded-lg cursor-pointer">Convencionales</button>
+          <button type="button" data-tech-filter="disruptive" class="pill-tab text-xs px-3 py-1.5 rounded-lg cursor-pointer">Disruptivas</button>
+          <button type="button" data-tech-filter="utility" class="pill-tab text-xs px-3 py-1.5 rounded-lg cursor-pointer">Mega Offshore</button>
+        </div>
       </div>
 
       <div id="techFamiliesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
@@ -239,22 +236,19 @@
             Simulador de Producción Teórica vs. Real
           </h2>
         </div>
-        <!-- Presets rápidos de emplazamiento -->
         <div id="sitePresetsBar" class="flex flex-wrap gap-2"></div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Panel de Parámetros Físicos -->
         <aside class="lg:col-span-4 surface-card rounded-2xl p-5 space-y-4" data-reveal="left">
           <div>
             <label for="activeTurbineSelect" class="block text-xs font-semibold text-primary-var mb-1.5">
-              Modelo Real Seleccionado (13 verificados)
+              Modelo Real Seleccionado (22 verificados)
             </label>
             <select id="activeTurbineSelect" class="lab-select w-full"></select>
           </div>
 
           <div class="space-y-3.5 pt-2 border-t border-[var(--border-hairline)]">
-            <!-- v_ref -->
             <div>
               <div class="flex justify-between text-xs mb-1">
                 <label for="sliderVref" class="text-secondary-var">Velocidad media a 10 m (v_ref)</label>
@@ -263,16 +257,14 @@
               <input id="sliderVref" type="range" min="1.5" max="12.0" step="0.1" value="5.4" class="lab-slider" />
             </div>
 
-            <!-- Hub height -->
             <div>
               <div class="flex justify-between text-xs mb-1">
-                <label for="sliderHub" class="text-secondary-var">Altura de buje / mástil (z)</label>
+                <label for="sliderHub" class="text-secondary-var">Altura de buje / operación (z)</label>
                 <span id="valHub" class="font-mono-tech font-semibold text-primary-var">24 m</span>
               </div>
               <input id="sliderHub" type="range" min="6" max="45" step="1" value="24" class="lab-slider" />
             </div>
 
-            <!-- Rugosidad z0 -->
             <div>
               <div class="flex justify-between text-xs mb-1">
                 <label for="sliderZ0" class="text-secondary-var">Rugosidad del terreno (z₀)</label>
@@ -281,7 +273,6 @@
               <input id="sliderZ0" type="range" min="0.0002" max="1.60" step="0.01" value="0.03" class="lab-slider" />
             </div>
 
-            <!-- Weibull k -->
             <div>
               <div class="flex justify-between text-xs mb-1">
                 <label for="sliderWeibullK" class="text-secondary-var">Forma Weibull (k)</label>
@@ -290,7 +281,6 @@
               <input id="sliderWeibullK" type="range" min="1.4" max="3.2" step="0.05" value="2.0" class="lab-slider" />
             </div>
 
-            <!-- Altitud & Temperatura -->
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <div class="flex justify-between text-[11px] mb-1">
@@ -308,7 +298,6 @@
               </div>
             </div>
 
-            <!-- Turbulencia TI & Yaw -->
             <div class="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--border-hairline)]">
               <div>
                 <div class="flex justify-between text-[11px] mb-1">
@@ -326,7 +315,6 @@
               </div>
             </div>
 
-            <!-- Disponibilidad & Precio Electricidad -->
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <div class="flex justify-between text-[11px] mb-1">
@@ -346,13 +334,11 @@
           </div>
 
           <div class="audit-only audit-formula-box text-[11px] text-secondary-var">
-            <strong class="text-primary-var">Sensibilidad cúbica:</strong> Si el terreno pasa de rural (z₀ = 0,03 m) a urbano (z₀ = 1,4 m), v(z) cae drásticamente y P ∝ v³ amplifica la pérdida al cubo.
+            <strong class="text-primary-var">Rango dinámico seguro:</strong> La altura de buje (z) se adapta automáticamente a los límites mecánicos reales del modelo seleccionado (desde 6 m en microeólica hasta 205 m en offshore 20 MW o 600 m en cometas AWE).
           </div>
         </aside>
 
-        <!-- Resultados, KPIs y 3 Gráficas Interactivas -->
         <div class="lg:col-span-8 space-y-5">
-          <!-- KPIs -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
             <div class="surface-card card-interactive rounded-2xl p-4" data-reveal="scale" data-stagger="0">
               <div class="text-[11px] uppercase tracking-wider text-muted-var font-semibold">AEP Real Neta</div>
@@ -376,15 +362,13 @@
             </div>
           </div>
 
-          <!-- Ficha Física del Modelo Activo -->
           <div id="activeModelMeta" class="surface-card rounded-2xl p-4 sm:p-5" data-reveal="up"></div>
 
-          <!-- Gráficas 1 y 2 -->
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
             <div class="surface-card card-interactive rounded-2xl p-4 sm:p-5" data-reveal="up" data-stagger="0">
               <div class="flex items-center justify-between mb-3">
-                <h3 class="font-display text-sm font-bold text-primary-var">Curva de Potencia vs. Límite de Betz</h3>
-                <span class="font-mono-tech text-[10px] text-muted-var">P(v) · kW</span>
+                <h3 class="font-display text-sm font-bold text-primary-var">Curva de Potencia vs. Techo Físico</h3>
+                <span class="font-mono-tech text-[10px] text-muted-var">Betz / Loyd · kW</span>
               </div>
               <div class="h-[240px] relative">
                 <canvas id="powerCurveChart"></canvas>
@@ -402,16 +386,15 @@
             </div>
           </div>
 
-          <!-- Gráfica 3: Cascada de Pérdidas -->
           <div class="surface-card card-interactive rounded-2xl p-4 sm:p-5" data-reveal="up">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
-                <h3 class="font-display text-sm font-bold text-primary-var">Cascada de Pérdidas: AEP Catálogo → AEP Real Neta</h3>
-                <p class="text-xs text-muted-var">Desglose paso a paso de por qué la producción en campo diverge del folleto comercial.</p>
+                <h3 class="font-display text-sm font-bold text-primary-var">Cascada de Pérdidas (7 escalones): Catálogo → Real Neta</h3>
+                <p class="text-xs text-muted-var">Aísla por separado la cizalladura (z, z₀), la densidad del aire ρ(h, T), la turbulencia, el yaw y el inversor.</p>
               </div>
               <span class="font-mono-tech text-[10px] text-muted-var">kWh / año</span>
             </div>
-            <div class="h-[230px] relative">
+            <div class="h-[235px] relative">
               <canvas id="waterfallChart"></canvas>
             </div>
           </div>
@@ -431,7 +414,7 @@
           </h2>
         </div>
         <p class="text-xs sm:text-sm text-secondary-var max-w-xl">
-          Sin cajas negras: cada resultado del simulador sustituye sus variables físicas en tiempo real con cita normativa o bibliográfica. Mueve cualquier slider superior para auditar el cálculo.
+          Sin cajas negras: cada resultado del simulador sustituye sus variables físicas en tiempo real con cita normativa o bibliográfica. Incluye ecuaciones dedicadas para VIV, WindLens, Savonius, Bernoulli, BAWT y Loyd AWE.
         </p>
       </div>
 
@@ -439,21 +422,20 @@
     </section>
 
     <!-- ====================================================================
-         SECCIÓN 5: COMPARADOR CARA A CARA DE MODELOS REALES
+         SECCIÓN 5: COMPARADOR CARA A CARA DE MODELOS REALES (22 MODELOS)
          ==================================================================== -->
     <section id="comparatorSection" class="py-12 border-t border-[var(--border-hairline)]">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6" data-reveal="up">
         <div>
           <div class="font-mono-tech text-xs uppercase tracking-widest text-wind font-semibold">04 · Benchmarking Técnico</div>
           <h2 class="font-display text-2xl sm:text-3xl font-bold text-primary-var mt-1">
-            Comparador Cara a Cara (2–3 Tecnologías Reales)
+            Comparador Cara a Cara (22 Modelos Reales)
           </h2>
         </div>
         <div id="comparePresetsBar" class="flex flex-wrap gap-2"></div>
       </div>
 
       <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-5" data-reveal="scale">
-        <!-- Selectores de 3 modelos -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
             <label for="cmpSelect0" class="block text-[11px] font-mono-tech text-wind font-semibold mb-1">MODELO A</label>
@@ -469,14 +451,13 @@
           </div>
         </div>
 
-        <!-- Veredicto automático -->
         <div id="comparatorVerdict" class="surface-inset rounded-xl p-4"></div>
 
-        <!-- Gráfica comparativa -->
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 class="font-display text-sm font-bold text-primary-var">Visualización Comparativa Sincronizada</h3>
-            <div class="flex gap-1.5">
+            <div class="flex flex-wrap gap-1.5">
+              <button id="cmpEqualHeightBtn" type="button" class="pill-tab text-[11px] px-2.5 py-1 rounded-lg cursor-pointer" title="Alternar entre la altura de torre realista de cada modelo o forzar altura común">Altura propia modelo</button>
               <button id="cmpChartAepBtn" type="button" class="pill-tab active text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">Factor de Capacidad (%)</button>
               <button id="cmpChartCurveBtn" type="button" class="pill-tab text-[11px] px-2.5 py-1 rounded-lg cursor-pointer">Curva Normalizada (% P_nom)</button>
             </div>
@@ -486,13 +467,12 @@
           </div>
         </div>
 
-        <!-- Tabla comparativa completa -->
         <div id="comparatorTableWrap"></div>
       </div>
     </section>
 
     <!-- ====================================================================
-         SECCIÓN 6: CASOS REALES DE CAMPO (ANÁLISIS FORENSE)
+         SECCIÓN 6: CASOS REALES DE CAMPO (9 INSTALACIONES DOCUMENTADAS)
          ==================================================================== -->
     <section id="casesSection" class="py-12 border-t border-[var(--border-hairline)]">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6" data-reveal="up">
@@ -503,7 +483,7 @@
           </h2>
         </div>
         <div class="flex flex-wrap gap-1.5">
-          <button type="button" data-case-filter="all" class="pill-tab active text-xs px-3 py-1.5 rounded-lg cursor-pointer">Todos (7)</button>
+          <button type="button" data-case-filter="all" class="pill-tab active text-xs px-3 py-1.5 rounded-lg cursor-pointer">Todos (9)</button>
           <button type="button" data-case-filter="brecha-severa" class="pill-tab text-xs px-3 py-1.5 rounded-lg cursor-pointer">Brecha severa</button>
           <button type="button" data-case-filter="mixto" class="pill-tab text-xs px-3 py-1.5 rounded-lg cursor-pointer">Mixto</button>
           <button type="button" data-case-filter="positivo" class="pill-tab text-xs px-3 py-1.5 rounded-lg cursor-pointer">Validado</button>
@@ -526,7 +506,6 @@
 
       <div id="certificationsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8"></div>
 
-      <!-- Checklist práctico de ingeniería -->
       <div class="surface-card rounded-2xl p-5 sm:p-6" data-reveal="scale">
         <h3 class="font-display text-lg font-bold text-primary-var mb-3">
           Reglas de Oro antes de Invertir en Mini o Microeólica
@@ -542,7 +521,7 @@
           </div>
           <div class="surface-inset rounded-xl p-4 transition-transform duration-200 hover:-translate-y-1">
             <div class="font-mono-tech text-warn font-bold mb-1">03 · Exige AEP a 5 m/s</div>
-            Desconfía de fichas que solo muestran "potencia pico a 15 m/s" o "arranque a 2 m/s" (start-up sin carga). Pide ensayos <strong>IEC 61400-12-1, SWCC o MCS</strong>.
+            Desconfía de fichas que solo muestran "potencia pico a 15 m/s" o "arranque a 0,7–2 m/s" (start-up sin carga). Pide ensayos <strong>IEC 61400-12-1, SWCC o MCS</strong>.
           </div>
           <div class="surface-inset rounded-xl p-4 transition-transform duration-200 hover:-translate-y-1">
             <div class="font-mono-tech text-loss font-bold mb-1">04 · Hibridación Inteligente</div>
@@ -556,15 +535,14 @@
   <footer class="border-t border-[var(--border-hairline)] py-8 text-xs text-muted-var">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
       <div>
-        <strong class="text-primary-var font-display">AERO·LAB</strong> · Proyecto modular abierto (<code class="font-mono-tech">K-N-U-M/EO</code>) · Motor físico auditable en unidades SI.
+        <strong class="text-primary-var font-display">AERO·LAB</strong> · Proyecto modular abierto (<code class="font-mono-tech">K-N-U-M/EO</code>) · 9 tecnologías · 22 modelos reales auditables en SI.
       </div>
       <div class="font-mono-tech text-[11px]">
-        Fuentes: IEC 61400-2 · ICC-SWCC · MCS · Encraft Warwick · DOE/PNNL · Kyushu Univ. · Vortex · SkySails
+        Fuentes: IEC 61400-2 · ICC-SWCC · MCS · Encraft · DOE/PNNL · Kyushu · IBIS · SeaTwirl · Vortex · SkySails
       </div>
     </div>
   </footer>
 
-  <!-- Punto de entrada modular ES6 -->
   <script type="module" src="./src/ui/app.js"></script>
 </body>
 </html>

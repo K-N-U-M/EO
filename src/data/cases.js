@@ -1,5 +1,6 @@
 /**
  * Casos reales de campo e instalaciones documentadas (teoría vs. realidad).
+ * 9 estudios empíricos verificados en Europa, EE. UU., Oriente Medio y Japón.
  */
 
 export const FIELD_CASES = [
@@ -61,7 +62,7 @@ export const FIELD_CASES = [
     cfActivePct: 0.9,
     standbyNote: '7 unidades en el Parque Olímpico de Londres fueron cuestionadas por operar cerca del equilibrio neto con su electrónica.',
     physicsDiagnosis: 'La curva de potencia del rotor helicoidal exige vientos > 4,5 m/s (cut-in) y picos de 10–14 m/s que rara vez se alcanzan en entornos urbanos apantallados.',
-    source: 'Welsh Government Energy Reports / Wikipedia / VWT Power'
+    source: 'Welsh Government Energy Reports / VWT Power'
   },
   {
     id: 'bahrain',
@@ -77,6 +78,36 @@ export const FIELD_CASES = [
     standbyNote: 'Estudios CFD de la Univ. Tecnológica de Eindhoven (B. Blocken) demostraron que el efecto embudo se degrada rápidamente con vientos oblicuos.',
     physicsDiagnosis: 'Las torres en forma de vela canalizan el viento dominante del Golfo Pérsico (sector ±45°), pero los rotores fijos no pueden orientarse a vientos laterales.',
     source: 'Atkins / TU Eindhoven (Blocken, 2014)'
+  },
+  {
+    id: 'bmw-aeromine',
+    title: 'BMW Group Plant Oxford · Piloto Aeromine (2024)',
+    location: 'Oxford, Reino Unido · Cubierta industrial',
+    technology: 'Aeromine Estática Bernoulli (sin palas externas, 5 kW/ud) + Solar FV',
+    verdict: 'mixto',
+    verdictLabel: 'Piloto industrial activo · Datos en validación',
+    theoreticalText: 'Complemento invernal/nocturno a la planta FV existente',
+    realText: 'En monitorización comercial (silenciosa y sin impacto aviar)',
+    cfRealPct: 14.0,
+    cfActivePct: 16.0,
+    standbyNote: 'Primera instalación de Aeromine en Reino Unido; aprovecha la aceleración aerodinámica sobre el borde de una gran nave industrial despejada.',
+    physicsDiagnosis: 'El perfil estático evita vibraciones de palas externas, aunque su rendimiento a largo plazo depende de la alineación con el viento dominante y falta auditoría SWCC/MCS.',
+    source: 'BMW Group UK / Aeromine Technologies (2024)'
+  },
+  {
+    id: 'powernest',
+    title: 'IBIS Power PowerNEST · Haasje Over (Eindhoven)',
+    location: 'Eindhoven y La Haya, Países Bajos · 70 m altura',
+    technology: 'BAWT Venturi Híbrida (4 módulos eólicos + 296 paneles solares)',
+    verdict: 'positivo',
+    verdictLabel: 'Hibridación urbana validada en edificios altos',
+    theoreticalText: '~140 MWh/año combinados (eólica + FV bifacial)',
+    realText: 'Operativo en Haasje Over (2022) y ampliación municipal en La Haya (2024)',
+    cfRealPct: 17.5,
+    cfActivePct: 19.5,
+    standbyNote: 'La cubierta solar elevada actúa como techo Venturi que acelera el flujo hacia las turbinas mientras el viento refrigera los paneles FV (+eficiencia solar).',
+    physicsDiagnosis: 'Resuelve dos fallos clásicos urbanos: opera en cubiertas despejadas a 70 m con amortiguación estructural y compensa la estacionalidad eólica con solar integrada.',
+    source: 'IBIS Power / TU Eindhoven / WindpowerNL (2022–2025)'
   },
   {
     id: 'hakata',
@@ -97,7 +128,7 @@ export const FIELD_CASES = [
     id: 'doe-rural',
     title: 'Minieólica Rural Certificada (DOE / PNNL)',
     location: 'Granjas y pymes en EE. UU. (Minnesota, Iowa, NY)',
-    technology: 'Mini HAWT certificadas SWCC (Bergey 15, Eocycle S-16) en torres 24–36 m',
+    technology: 'Mini HAWT certificadas SWCC (Bergey 15, Eocycle S-16, NPS 100) en torres 24–36 m',
     verdict: 'positivo',
     verdictLabel: 'Rendimiento consistente con certificación',
     theoreticalText: 'Curva SWCC / IEC 61400-12-1 a 5 – 6,5 m/s',

@@ -1,11 +1,13 @@
 /**
  * Túnel de Viento 2D Interactivo en HTML5 Canvas — AERO·LAB
- * Visualiza en tiempo real 5 regímenes aerodinámicos:
- *   - hawt: Rotor 3 palas + expansión de tubo de corriente (disco actuador) + vórtices de punta
- *   - vawt: Rotor helicoidal 3 palas con proyección de profundidad + estela turbulenta
- *   - viv:  Vortex Bladeless oscilando a frecuencia Strouhal + calle de vórtices de von Kármán
- *   - dawt: WindLens (difusor con brida) acelerando flujo en garganta + vórtices traseros de depresión
- *   - awe:  Cometa SkySails en trayectoria en "8" (vuelo cruzado) + ciclo tracción / recogida
+ * Visualiza en tiempo real 7 regímenes aerodinámicos:
+ *   - hawt:     Rotor 3 palas + expansión tubo de corriente + visualización de error Yaw (θ)
+ *   - vawt:     Rotor helicoidal 3 palas con proyección de profundidad + estela turbulenta
+ *   - savonius: Cucharas en "S" de arrastre diferencial (TSR < 1)
+ *   - viv:      Vortex Bladeless oscilando a frecuencia Strouhal + calle de vórtices de von Kármán
+ *   - dawt:     WindLens (difusor con brida) acelerando flujo en garganta + vórtices de depresión
+ *   - bawt:     Canalización Venturi / Bernoulli entre torres-vela o perfiles estáticos (Aeromine / Bahrain WTC)
+ *   - awe:      Cometa SkySails en trayectoria en "8" (vuelo cruzado) + ciclo tracción / recogida
  */
 
 import { calcStrouhalFreq } from '../physics/engine.js';
@@ -101,12 +103,10 @@ export class WindTunnelCanvas {
     return {
       x: xPos,
       y: 22 + Math.random() * (this.height - 44),
-      baseY: 0,
-      vx: 1,
-      vy: 0,
       speedMult: 0.85 + Math.random() * 0.35,
       size: 1.2 + Math.random() * 1.4,
       alpha: 0.35 + Math.random() * 0.55,
+      colorState: 'free',
       trail: []
     };
   }
@@ -127,16 +127,15 @@ export class WindTunnelCanvas {
   }
 
   _step(dt) {
-    const { windMs, turbulenceTI, tsr, cutIn, cutOut } = this.state;
+    const { windMs, turbulenceTI, tsr, cutIn, cutOut, yawDeg } = this.state;
     const active = windMs >= cutIn && windMs <= cutOut;
     this.time += dt;
 
-    // Velocidad angular visual escalada con TSR y velocidad del viento
     if (active) {
-      const omegaVis = Math.min(11, (windMs * Math.max(1.5, tsr)) / 9.5);
+      const speedScale = this.mode === 'savonius' ? 3.2 : 9.5;
+      const omegaVis = Math.min(11, (windMs * Math.max(0.85, tsr)) / speedScale);
       this.rotorAngle += omegaVis * dt;
     } else if (windMs > 1.2 && windMs < cutIn) {
-      // Giro lento sin carga (start-up sin inyección)
       this.rotorAngle += 0.45 * dt;
     }
 
@@ -148,8 +147,8 @@ export class WindTunnelCanvas {
 
     const basePxSpeed = 38 + windMs * 24;
     const turbAmp = (turbulenceTI / 100) * 55;
+    const yawRad = (this.mode === 'hawt' || this.mode === 'bawt') ? ((yawDeg * Math.PI) / 180) * 0.45 : 0;
 
-    // Generador de calle de vórtices de von Kármán para modo VIV (Vortex Bladeless)
     if (this.mode === 'viv') {
       const fs = Math.min(7, Math.max(0.8, calcStrouhalFreq(windMs, 0.30, 0.20) * 0.55));
       const period = 1 / (2 * fs);
@@ -173,17 +172,16 @@ export class WindTunnelCanvas {
       this.vortices = this.vortices.filter((vtx) => vtx.life > 0.04 && vtx.x < w + 60);
     }
 
-    // Actualización de partículas del flujo
     for (const p of this.particles) {
-      let localVx = basePxSpeed * p.speedMult;
-      let localVy = Math.sin(this.time * 2.2 + p.x * 0.02 + p.y * 0.05) * turbAmp * 0.35;
-      let colorState = 'free'; // free | wake | fast
+      let localVx = basePxSpeed * p.speedMult * Math.cos(yawRad);
+      let localVy = basePxSpeed * p.speedMult * Math.sin(yawRad) * 0.45
+        + Math.sin(this.time * 2.2 + p.x * 0.02 + p.y * 0.05) * turbAmp * 0.35;
+      let colorState = 'free';
 
       const dx = p.x - cx;
       const dy = p.y - cy;
 
       if (this.mode === 'hawt') {
-        // Disco actuador: desaceleración en estela y expansión del tubo de corriente
         const inRotorBand = Math.abs(dy) < rotorR * 1.12;
         if (dx > -40 && dx < 20 && inRotorBand) {
           localVy += Math.sign(dy || 1) * (18 + windMs * 2.4) * (1 - Math.abs(dy) / (rotorR * 1.25));
@@ -194,19 +192,18 @@ export class WindTunnelCanvas {
           localVy += Math.sin(this.time * 7 - dx * 0.05 + dy * 0.04) * (14 + turbAmp * 0.65);
           colorState = 'wake';
         }
-      } else if (this.mode === 'vawt') {
+      } else if (this.mode === 'vawt' || this.mode === 'savonius') {
         const halfH = rotorR * 0.85;
-        if (dx > -35 && dx < 35 && Math.abs(dy) < halfH) {
-          localVy += Math.cos(this.rotorAngle * 2 + dy * 0.05) * 32;
-          localVx *= 0.76;
+        if (dx > -38 && dx < 38 && Math.abs(dy) < halfH) {
+          localVy += Math.cos(this.rotorAngle * 2 + dy * 0.05) * (this.mode === 'savonius' ? 42 : 30);
+          localVx *= this.mode === 'savonius' ? 0.62 : 0.76;
           colorState = 'wake';
-        } else if (dx >= 35 && Math.abs(dy) < halfH * 1.25) {
-          localVx *= 0.64;
-          localVy += Math.sin(this.time * 8 - dx * 0.06) * (24 + turbAmp * 0.7);
+        } else if (dx >= 38 && Math.abs(dy) < halfH * 1.25) {
+          localVx *= this.mode === 'savonius' ? 0.54 : 0.66;
+          localVy += Math.sin(this.time * 7.5 - dx * 0.06) * (24 + turbAmp * 0.7);
           colorState = 'wake';
         }
       } else if (this.mode === 'viv') {
-        // Influencia de la calle de vórtices de von Kármán
         for (const vtx of this.vortices) {
           const vdx = p.x - vtx.x;
           const vdy = p.y - vtx.y;
@@ -219,25 +216,38 @@ export class WindTunnelCanvas {
           }
         }
       } else if (this.mode === 'dawt') {
-        // WindLens: aceleración Venturi en garganta + vórtices de depresión tras la brida
         const throatR = rotorR * 0.62;
         if (dx > -70 && dx < 45 && Math.abs(dy) < throatR * 1.45) {
-          // Succión convergente hacia la garganta
-          if (dx < 0) {
-            localVy += -dy * 0.75;
-          }
+          if (dx < 0) localVy += -dy * 0.75;
           if (Math.abs(dy) < throatR * 0.95) {
-            localVx *= 1.34; // Aceleración local en la lente (v_rotor > v_∞)
+            localVx *= 1.34;
             colorState = 'fast';
           }
         } else if (dx >= 45 && Math.abs(dy) > throatR * 0.65 && Math.abs(dy) < throatR * 1.65 && dx < 190) {
-          // Zona de vórtices de baja presión detrás de la brida
           localVx *= 0.48;
           localVy += Math.sign(dy) * Math.sin(this.time * 10 - dx * 0.07) * 34;
           colorState = 'wake';
         }
+      } else if (this.mode === 'bawt') {
+        // Canal Venturi entre dos perfiles/torres-vela (aceleración en garganta central)
+        const gapR = rotorR * 0.56;
+        if (dx > -75 && dx < 65 && Math.abs(dy) < rotorR * 1.4) {
+          if (Math.abs(dy) < gapR) {
+            localVx *= 1.28;
+            localVy += -dy * 0.55;
+            colorState = 'fast';
+          } else {
+            // Desviación alrededor de la fachada exterior
+            localVy += Math.sign(dy) * 58;
+            localVx *= 0.72;
+            colorState = 'wake';
+          }
+        } else if (dx >= 65 && Math.abs(dy) < rotorR * 1.1) {
+          localVx *= 0.72;
+          localVy += Math.sin(this.time * 6 - dx * 0.05) * (18 + turbAmp * 0.6);
+          colorState = 'wake';
+        }
       } else if (this.mode === 'awe') {
-        // Gradiente vertical de velocidad atmosférica (viento más fuerte arriba)
         const altFrac = 1 - p.y / h;
         localVx *= 0.68 + altFrac * 0.65;
         if (altFrac > 0.62) colorState = 'fast';
@@ -265,23 +275,19 @@ export class WindTunnelCanvas {
     const w = this.width;
     const h = this.height;
 
-    // Fondo instrumental limpio de túnel de viento
     ctx.fillStyle = '#060b14';
     ctx.fillRect(0, 0, w, h);
 
-    // Suave viñeta radial atmosférica
     const grad = ctx.createRadialGradient(w * 0.38, h * 0.5, 20, w * 0.5, h * 0.5, w * 0.75);
     grad.addColorStop(0, 'rgba(14, 165, 233, 0.08)');
     grad.addColorStop(1, 'rgba(6, 11, 20, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Bandas de referencia de cizalladura solo en modo AWE
     if (this.mode === 'awe') {
       this._drawAweAltitudeBands(ctx, w, h);
     }
 
-    // Dibujar estela de partículas
     for (const p of this.particles) {
       if (p.trail.length < 2) continue;
       ctx.beginPath();
@@ -301,43 +307,50 @@ export class WindTunnelCanvas {
       ctx.stroke();
     }
 
-    // Dibujar la tecnología seleccionada
     const cx = this.mode === 'awe' ? w * 0.62 : w * 0.36;
     const cy = h * 0.50;
     const rotorR = Math.min(h * 0.30, 96);
 
     if (this.mode === 'hawt') this._drawHAWT(ctx, cx, cy, rotorR, h);
     else if (this.mode === 'vawt') this._drawVAWT(ctx, cx, cy, rotorR, h);
+    else if (this.mode === 'savonius') this._drawSavonius(ctx, cx, cy, rotorR);
     else if (this.mode === 'viv') this._drawVIV(ctx, cx, cy, rotorR, h);
     else if (this.mode === 'dawt') this._drawDAWT(ctx, cx, cy, rotorR, h);
+    else if (this.mode === 'bawt') this._drawBAWT(ctx, cx, cy, rotorR);
     else if (this.mode === 'awe') this._drawAWE(ctx, w, h);
 
-    // Flecha de dirección del viento libre a la izquierda
     this._drawFlowIndicator(ctx, 22, h - 22);
   }
 
   _drawFlowIndicator(ctx, x, y) {
+    const yawDeg = (this.mode === 'hawt' || this.mode === 'bawt') ? this.state.yawDeg : 0;
+    const rad = (yawDeg * Math.PI) / 180 * 0.45;
     ctx.save();
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+    ctx.strokeStyle = yawDeg > 14 ? 'rgba(245, 158, 11, 0.85)' : 'rgba(148, 163, 184, 0.6)';
+    ctx.fillStyle = yawDeg > 14 ? 'rgba(245, 158, 11, 0.9)' : 'rgba(148, 163, 184, 0.78)';
     ctx.lineWidth = 1.5;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rad);
     ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 34, y);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(34, 0);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(x + 34, y);
-    ctx.lineTo(x + 27, y - 4);
-    ctx.lineTo(x + 27, y + 4);
+    ctx.moveTo(34, 0);
+    ctx.lineTo(27, -4);
+    ctx.lineTo(27, 4);
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
+
     ctx.font = '600 10px "JetBrains Mono", monospace';
-    ctx.fillText(`v∞ = ${this.state.windMs.toFixed(1)} m/s`, x + 42, y + 3);
+    const yawTxt = yawDeg > 0 ? ` · yaw θ=${yawDeg}°` : '';
+    ctx.fillText(`v∞ = ${this.state.windMs.toFixed(1)} m/s${yawTxt}`, x + 42, y + 3);
     ctx.restore();
   }
 
   _drawHAWT(ctx, cx, cy, R, h) {
-    // Tubo de corriente Betz (guía sutil punteada)
     ctx.save();
     ctx.setLineDash([4, 5]);
     ctx.strokeStyle = 'rgba(34, 211, 238, 0.22)';
@@ -350,7 +363,6 @@ export class WindTunnelCanvas {
     ctx.stroke();
     ctx.restore();
 
-    // Torre tubular cónica
     ctx.save();
     const towerGrad = ctx.createLinearGradient(cx - 8, cy, cx + 12, cy);
     towerGrad.addColorStop(0, '#475569');
@@ -365,7 +377,6 @@ export class WindTunnelCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Góndola y timón de cola
     ctx.fillStyle = '#e2e8f0';
     ctx.beginPath();
     ctx.roundRect(cx - 10, cy - 8, 34, 16, 6);
@@ -385,7 +396,6 @@ export class WindTunnelCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Rotor 3 palas con perspectiva ligera 3/4
     const blades = this.state.blades || 3;
     const hubX = cx - 10;
     for (let i = 0; i < blades; i++) {
@@ -402,7 +412,6 @@ export class WindTunnelCanvas {
       ctx.lineTo(tipX, tipY);
       ctx.stroke();
 
-      // Punta aerodinámica cian
       ctx.strokeStyle = '#22d3ee';
       ctx.lineWidth = 3 * depth;
       ctx.beginPath();
@@ -411,7 +420,6 @@ export class WindTunnelCanvas {
       ctx.stroke();
     }
 
-    // Cono de nariz
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
     ctx.arc(hubX, cy, 7, 0, Math.PI * 2);
@@ -428,10 +436,8 @@ export class WindTunnelCanvas {
     const radiusX = R * 0.48;
 
     ctx.save();
-    // Base y mástil inferior
     ctx.fillStyle = '#475569';
     ctx.fillRect(cx - 5, cy + halfH, 10, h - (cy + halfH));
-    // Eje central vertical
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -439,7 +445,6 @@ export class WindTunnelCanvas {
     ctx.lineTo(cx, cy + halfH + 8);
     ctx.stroke();
 
-    // 3 palas helicoidales (giro 120° tipo Quietrevolution qr6)
     const blades = 3;
     for (let b = 0; b < blades; b++) {
       const baseAngle = this.rotorAngle + (b * Math.PI * 2) / blades;
@@ -454,7 +459,7 @@ export class WindTunnelCanvas {
         const y0 = cy - halfH + t0 * (halfH * 2);
         const x1 = cx + Math.sin(twist1) * radiusX;
         const y1 = cy - halfH + t1 * (halfH * 2);
-        const zDepth = Math.cos((twist0 + twist1) / 2); // +1 frente, -1 detrás
+        const zDepth = Math.cos((twist0 + twist1) / 2);
 
         ctx.strokeStyle = zDepth > 0
           ? `rgba(241, 245, 249, ${0.55 + zDepth * 0.45})`
@@ -468,7 +473,6 @@ export class WindTunnelCanvas {
       }
     }
 
-    // Radios superior e inferior
     ctx.strokeStyle = 'rgba(203, 213, 225, 0.5)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -478,13 +482,59 @@ export class WindTunnelCanvas {
     ctx.restore();
   }
 
+  _drawSavonius(ctx, cx, cy, R) {
+    // Vista en planta cenital del rotor Savonius en "S" (arrastre diferencial)
+    const scoopR = R * 0.42;
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Anillo guía de barrido
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, scoopR * 1.85, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.rotate(this.rotorAngle);
+
+    // Pala cóncava 1 (empuje positivo)
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 5.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(scoopR * 0.72, 0, scoopR, Math.PI, 0, false);
+    ctx.stroke();
+
+    // Pala cóncava 2 (opuesta en S)
+    ctx.strokeStyle = '#22d3ee';
+    ctx.beginPath();
+    ctx.arc(-scoopR * 0.72, 0, scoopR, 0, Math.PI, false);
+    ctx.stroke();
+
+    // Eje central
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = '#10b981';
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.fillText('Arrastre diferencial (TSR < 1)', cx - 78, cy - R * 0.92);
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
+    ctx.fillText('Pala retorno frena flujo (Cp ≤ 0,20)', cx - 88, cy + R * 1.02);
+    ctx.restore();
+  }
+
   _drawVIV(ctx, cx, cy, R, h) {
     const { windMs, cutIn, cutOut } = this.state;
     const active = windMs >= cutIn && windMs <= cutOut;
     const fs = calcStrouhalFreq(windMs, 0.30, 0.20);
 
     ctx.save();
-    // Dibujar calle de vórtices de von Kármán (remolinos alternos)
     for (const vtx of this.vortices) {
       ctx.beginPath();
       ctx.arc(vtx.x, vtx.y, vtx.radius, 0, Math.PI * 1.65);
@@ -495,26 +545,22 @@ export class WindTunnelCanvas {
       ctx.stroke();
     }
 
-    // Oscilación transversal del mástil sin palas (Vortex Tacoma)
     const baseY = h - 26;
     const mastH = R * 1.85;
     const resonanceFactor = active ? Math.exp(-0.5 * Math.pow((windMs - 9.0) / 5.0, 2)) : 0.08;
     const ampPx = active ? (10 + 26 * resonanceFactor) : 2;
     const sway = Math.sin(this.time * Math.min(18, Math.max(3, fs * 2.2))) * ampPx;
 
-    // Halo del alternador lineal magnético en la base
     ctx.fillStyle = active ? 'rgba(16, 185, 129, 0.20)' : 'rgba(100, 116, 139, 0.15)';
     ctx.beginPath();
     ctx.arc(cx, baseY - 12, 22, 0, Math.PI * 2);
     ctx.fill();
 
-    // Base anclaje
     ctx.fillStyle = '#334155';
     ctx.fillRect(cx - 18, baseY - 8, 36, 14);
     ctx.fillStyle = '#10b981';
     ctx.fillRect(cx - 10, baseY - 14, 20, 6);
 
-    // Mástil cónico flexible de fibra de carbono
     const topX = cx + sway;
     const topY = baseY - mastH;
     ctx.fillStyle = '#e2e8f0';
@@ -526,7 +572,6 @@ export class WindTunnelCanvas {
     ctx.closePath();
     ctx.fill();
 
-    // Anillo indicador de vibración en cabeza
     ctx.strokeStyle = '#22d3ee';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -534,7 +579,6 @@ export class WindTunnelCanvas {
     ctx.lineTo(topX + 12, topY + 20);
     ctx.stroke();
 
-    // Etiqueta de frecuencia Strouhal en vivo
     ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
     ctx.font = '600 10px "JetBrains Mono", monospace';
     ctx.fillText(`St≈0,20 · f_s=${fs.toFixed(1)} Hz`, cx - 54, topY - 14);
@@ -546,11 +590,9 @@ export class WindTunnelCanvas {
     const exitR = R * 0.84;
 
     ctx.save();
-    // Torre
     ctx.fillStyle = '#475569';
     ctx.fillRect(cx - 5, cy + throatR + 6, 10, h - (cy + throatR + 6));
 
-    // Vórtices de baja presión tras la brida trasera (arriba y abajo)
     const swirlA = this.time * 6;
     for (const dir of [-1, 1]) {
       const vx = cx + 62;
@@ -565,7 +607,6 @@ export class WindTunnelCanvas {
       ctx.stroke();
     }
 
-    // Rotor interno en la garganta
     for (let i = 0; i < 3; i++) {
       const a = this.rotorAngle + (i * Math.PI * 2) / 3;
       const tipX = cx - 4 + Math.cos(a) * throatR * 0.18;
@@ -583,25 +624,69 @@ export class WindTunnelCanvas {
     ctx.arc(cx - 4, cy, 5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Carenado aerodinámico superior e inferior del difusor con brida (WindLens)
     for (const dir of [-1, 1]) {
       ctx.strokeStyle = '#cbd5e1';
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(cx - 26, cy + dir * (throatR + 6));
       ctx.quadraticCurveTo(cx - 4, cy + dir * (throatR - 2), cx + 44, cy + dir * exitR);
-      // Brida vertical trasera (brim)
       ctx.lineTo(cx + 44, cy + dir * (exitR + 18));
       ctx.stroke();
     }
 
-    // Etiquetas técnicas de garganta y brida
     ctx.fillStyle = '#10b981';
     ctx.font = '600 10px "JetBrains Mono", monospace';
     ctx.fillText('v_rotor > v∞ (Venturi)', cx - 42, cy - exitR - 24);
     ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
     ctx.fillText('Depresión tras brida', cx + 46, cy + exitR + 34);
+    ctx.restore();
+  }
+
+  _drawBAWT(ctx, cx, cy, R) {
+    // Corte en planta de dos torres-vela / perfiles espejo Bernoulli (Bahrain WTC / Aeromine)
+    const gapR = R * 0.50;
+    ctx.save();
+    for (const dir of [-1, 1]) {
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.92)';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 56, cy + dir * (gapR + 58));
+      ctx.quadraticCurveTo(cx - 4, cy + dir * (gapR - 4), cx + 44, cy + dir * (gapR + 28));
+      ctx.quadraticCurveTo(cx - 6, cy + dir * (gapR + 66), cx - 56, cy + dir * (gapR + 58));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Puente estructural y rotor en la garganta Venturi
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + 4, cy - gapR - 6);
+    ctx.lineTo(cx + 4, cy + gapR + 6);
+    ctx.stroke();
+
+    for (let i = 0; i < 3; i++) {
+      const a = this.rotorAngle + (i * Math.PI * 2) / 3;
+      const tipX = cx + 4 + Math.cos(a) * gapR * 0.22;
+      const tipY = cy + Math.sin(a) * (gapR - 4);
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 3.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx + 4, cy);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.arc(cx + 4, cy, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#10b981';
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.fillText('Canal Venturi / Succión Bernoulli', cx - 72, cy - gapR - 72);
     ctx.restore();
   }
 
@@ -631,11 +716,9 @@ export class WindTunnelCanvas {
     const stationX = w * 0.14;
     const stationY = h - 22;
 
-    // Fase del ciclo yo-yo (0..0.75 tracción en "8", 0.75..1 recogida)
     const cyclePhase = (this.time * 0.18) % 1;
     const isTraction = cyclePhase < 0.76;
 
-    // Trayectoria en lemniscata ("8" de vuelo cruzado)
     const centerX = w * 0.68;
     const centerY = h * 0.32;
     const spanX = Math.min(w * 0.16, 110);
@@ -646,7 +729,6 @@ export class WindTunnelCanvas {
     const kiteY = centerY + Math.sin(2 * t) * 0.5 * spanY + (isTraction ? 0 : 18);
 
     ctx.save();
-    // Dibujar traza punteada del "8"
     ctx.strokeStyle = 'rgba(34, 211, 238, 0.24)';
     ctx.setLineDash([3, 4]);
     ctx.lineWidth = 1.3;
@@ -660,7 +742,6 @@ export class WindTunnelCanvas {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Estación terrestre en contenedor (cabrestante-generador)
     ctx.fillStyle = '#1e293b';
     ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 1.5;
@@ -669,7 +750,6 @@ export class WindTunnelCanvas {
     ctx.fillStyle = isTraction ? '#10b981' : '#f59e0b';
     ctx.fillRect(stationX - 18, stationY - 13, 12, 8);
 
-    // Cable (tether) con ligera catenaria
     ctx.strokeStyle = isTraction ? '#10b981' : '#f59e0b';
     ctx.lineWidth = isTraction ? 2.0 : 1.4;
     ctx.beginPath();
@@ -682,7 +762,6 @@ export class WindTunnelCanvas {
     );
     ctx.stroke();
 
-    // Cometa perfilada (ala textil de tracción)
     ctx.save();
     ctx.translate(kiteX, kiteY);
     ctx.rotate(Math.cos(t) * 0.35 - 0.2);
@@ -698,7 +777,6 @@ export class WindTunnelCanvas {
     ctx.stroke();
     ctx.restore();
 
-    // Etiqueta del ciclo yo-yo en vivo
     ctx.fillStyle = isTraction ? '#10b981' : '#f59e0b';
     ctx.font = '600 10px "JetBrains Mono", monospace';
     ctx.fillText(
@@ -707,11 +785,5 @@ export class WindTunnelCanvas {
       h - 20
     );
     ctx.restore();
-  }
-
-  destroy() {
-    if (this.rafId) cancelAnimationFrame(this.rafId);
-    this.resizeObserver?.disconnect();
-    this.intersectionObserver?.disconnect();
   }
 }

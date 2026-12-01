@@ -1,5 +1,6 @@
 /**
  * Orquestador Principal de AERO·LAB // Observatorio Eólico de Precisión
+ * 9 familias tecnológicas · 22 modelos reales verificados · 7 regímenes en túnel 2D
  */
 
 import { TECH_FAMILIES, getTurbineById } from '../data/turbines.js';
@@ -18,8 +19,10 @@ const state = {
   fxEnabled: true,
   activeTurbineId: 'bergey15',
   tunnelMode: 'hawt',
+  techFilter: 'all',
   compareIds: ['bergey15', 'qr6', 'windlens_3kw'],
   compareChartMode: 'aep', // 'aep' | 'curve'
+  compareEqualHeight: false,
   caseFilter: 'all',
   activePresetId: 'rural_open',
   site: {
@@ -41,6 +44,7 @@ let charts = null;
 let effects = null;
 let lastSimulation = null;
 let hasInitialized = false;
+let pendingUpdateRaf = null;
 
 function fmtInt(n) {
   if (!Number.isFinite(n)) return '—';
@@ -64,24 +68,30 @@ function $(id) {
   return document.getElementById(id);
 }
 
+/**
+ * Evita recalcular/redibujar más de una vez por frame durante arrastres rápidos de slider.
+ */
+function scheduleUpdate(withPulse = false) {
+  if (pendingUpdateRaf) return;
+  pendingUpdateRaf = requestAnimationFrame(() => {
+    pendingUpdateRaf = null;
+    updateAll(withPulse);
+  });
+}
+
 /* ==========================================================================
-   Renderizado de secciones estáticas/semi-dinámicas
+   Renderizado de secciones
    ========================================================================== */
 
 function renderTechFamilies() {
   const container = $('techFamiliesGrid');
   if (!container) return;
 
-  const repModelByTech = {
-    hawt: 'bergey15',
-    vawt: 'qr6',
-    viv: 'vortex_tacoma',
-    dawt: 'windlens_3kw',
-    awe: 'skysails_pn14',
-    bawt: 'ryse_e5'
-  };
+  const filtered = state.techFilter === 'all'
+    ? TECH_FAMILIES
+    : TECH_FAMILIES.filter((t) => t.categoryGroup === state.techFilter);
 
-  container.innerHTML = TECH_FAMILIES.map(
+  container.innerHTML = filtered.map(
     (tech, idx) => `
     <article class="surface-card card-interactive rounded-2xl p-5 flex flex-col justify-between gap-4" data-reveal="up" data-stagger="${idx % 3}">
       <div>
@@ -129,8 +139,7 @@ function renderTechFamilies() {
         <button
           type="button"
           data-load-tech="${tech.id}"
-          data-rep-model="${repModelByTech[tech.id]}"
-          data-tunnel-mode="${tech.tunnelMode}"
+          data-rep-model="${tech.repModelId}"
           class="shrink-0 text-xs font-semibold text-wind hover:underline cursor-pointer"
         >
           Probar en túnel →
@@ -142,9 +151,7 @@ function renderTechFamilies() {
   container.querySelectorAll('[data-load-tech]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const modelId = btn.getAttribute('data-rep-model');
-      const tunnelMode = btn.getAttribute('data-tunnel-mode');
       selectTurbine(modelId, true);
-      setTunnelMode(tunnelMode);
       $('heroSection')?.scrollIntoView({ behavior: 'smooth' });
     });
   });
@@ -205,6 +212,9 @@ function renderFieldCases() {
     warwick: { preset: 'urban_roof', model: 'bornay13', hub: 10 },
     'nrel-uge': { preset: 'urban_roof', model: 'qr6', hub: 9 },
     'qr-aberystwyth': { preset: 'urban_roof', model: 'qr6', hub: 12 },
+    bahrain: { preset: 'offshore_coast', model: 'bahrain_225', hub: 130 },
+    'bmw-aeromine': { preset: 'suburban', model: 'aeromine_5kw', hub: 15 },
+    powernest: { preset: 'suburban', model: 'aeromine_5kw', hub: 45 },
     hakata: { preset: 'offshore_coast', model: 'windlens_3kw', hub: 15 },
     'doe-rural': { preset: 'rural_open', model: 'bergey15', hub: 24 }
   };
@@ -258,11 +268,8 @@ function renderFieldCases() {
         state.site.turbulenceTI = preset.turbulenceTI;
         state.site.yawDeg = preset.yawDeg;
       }
-      state.site.hubHeightM = cfg.hub;
-      selectTurbine(cfg.model, false);
-      syncControlsFromState();
+      selectTurbine(cfg.model, false, cfg.hub);
       renderSitePresets();
-      updateAll(true);
       $('simulatorSection')?.scrollIntoView({ behavior: 'smooth' });
     });
   });
@@ -319,15 +326,34 @@ function renderAuditEquations(sim) {
 }
 
 /* ==========================================================================
-   Actualización Reactiva Global
+   Actualización Reactiva Global (con rango dinámico físico de altura z)
    ========================================================================== */
 
-function selectTurbine(id, useDefaultHub = true) {
+function configureHubSliderForTurbine(turbine, explicitHub = null) {
+  const slider = $('sliderHub');
+  const minH = turbine.minHubHeightM ?? 6;
+  const maxH = turbine.maxHubHeightM ?? 45;
+  const stepH = maxH > 120 ? 5 : 1;
+
+  if (slider) {
+    slider.min = String(minH);
+    slider.max = String(maxH);
+    slider.step = String(stepH);
+  }
+
+  const target = explicitHub !== null ? explicitHub : turbine.defaultHubHeightM;
+  state.site.hubHeightM = Math.max(minH, Math.min(maxH, target));
+}
+
+function selectTurbine(id, useDefaultHub = true, explicitHub = null) {
   const t = getTurbineById(id);
   state.activeTurbineId = t.id;
-  if (useDefaultHub) {
-    state.site.hubHeightM = t.architecture === 'awe' ? 30 : Math.min(45, t.defaultHubHeightM);
+  if (useDefaultHub || explicitHub !== null) {
+    configureHubSliderForTurbine(t, explicitHub);
+  } else {
+    configureHubSliderForTurbine(t, state.site.hubHeightM);
   }
+
   const sel = $('activeTurbineSelect');
   if (sel) sel.value = t.id;
   setTunnelMode(t.tunnelMode);
@@ -342,11 +368,13 @@ function setTunnelMode(mode) {
     btn.classList.toggle('active', btn.getAttribute('data-tunnel-tab') === mode);
   });
   const modeDesc = {
-    hawt: 'Disco actuador HAWT: expansión del tubo de corriente y extracción óptima cerca de Cp ≤ 0,593.',
+    hawt: 'Disco actuador HAWT: expansión del tubo de corriente, extracción óptima ≤ 59,3% y sensibilidad a yaw (θ).',
     vawt: 'Rotor helicoidal VAWT: omnidireccional 360°, menor ruido pero pala atravesando su propia estela.',
+    savonius: 'Savonius en "S" (arrastre): par de arranque extremo y supervivencia ártica, limitado físicamente a TSR < 1 y Cp ≤ 0,20.',
     viv: 'Vortex Bladeless (VIV): desprendimiento alterno de vórtices de von Kármán (St ≈ 0,20) y resonancia sin palas.',
     dawt: 'WindLens (DAWT): la brida trasera induce depresión y acelera el flujo en la garganta (v_rotor > v∞).',
-    awe: 'Cometa SkySails (AWE): vuelo cruzado en "8" a 200–750 m en ciclo yo-yo (ecuación límite de Loyd).'
+    bawt: 'Canal Venturi / Bernoulli (Bahrain WTC · Aeromine): perfiles o torres estáticas acelerando el flujo hacia el rotor.',
+    awe: 'Cometa SkySails (AWE): vuelo cruzado en "8" a 150–600 m en ciclo yo-yo (ecuación límite de Loyd).'
   };
   const descEl = $('tunnelModeCaption');
   if (descEl) descEl.textContent = modeDesc[mode] || '';
@@ -372,15 +400,14 @@ function syncControlsFromState() {
 }
 
 function updateLabelsAndKPIs(sim) {
-  const s = state.site;
+  const s = sim.site;
   const t = sim.turbine;
 
-  // Etiquetas de sliders
   $('valVref').textContent = `${fmtDec(s.vRef, 1)} m/s`;
   $('heroWindVal').textContent = `${fmtDec(s.vRef, 1)} m/s`;
   $('valHub').textContent = t.architecture === 'awe'
-    ? `${fmtInt(sim.shear.effectiveZ)} m (altitud cometa)`
-    : `${fmtInt(s.hubHeightM)} m`;
+    ? `${fmtInt(s.hubHeightM)} m (vuelo cometa)`
+    : `${fmtInt(s.hubHeightM)} m (${t.minHubHeightM ?? 6}–${t.maxHubHeightM ?? 45} m)`;
   $('valZ0').textContent = `${s.z0 < 0.01 ? fmtDec(s.z0, 4) : fmtDec(s.z0, 2)} m · ${describeRoughness(s.z0)}`;
   $('valWeibullK').textContent = `${fmtDec(s.weibullK, 2)} ${Math.abs(s.weibullK - 2) < 0.06 ? '(Rayleigh)' : ''}`;
   $('valAltitude').textContent = `${fmtInt(s.altitudeM)} m`;
@@ -403,22 +430,29 @@ function updateLabelsAndKPIs(sim) {
     $('hudKinVal').textContent = `${fmtDec(fs, 1)} Hz`;
   } else if (t.architecture === 'awe') {
     $('hudKinLabel').textContent = 'Altitud Cometa';
-    $('hudKinVal').textContent = `${fmtInt(sim.shear.effectiveZ)} m`;
+    $('hudKinVal').textContent = `${fmtInt(s.hubHeightM)} m`;
   } else {
     $('hudKinLabel').textContent = 'Velocidad Rotor';
     $('hudKinVal').textContent = `${fmtInt(sim.kinematics.rpm)} RPM`;
   }
-  $('hudPowerNow').textContent = sim.instant.powerKW < 1
-    ? `${fmtInt(sim.instant.powerKW * 1000)} W`
-    : `${fmtDec(sim.instant.powerKW, 2)} kW`;
+  $('hudPowerNow').textContent = sim.instant.powerKW >= 1000
+    ? `${fmtDec(sim.instant.powerKW / 1000, 2)} MW`
+    : sim.instant.powerKW < 1
+      ? `${fmtInt(sim.instant.powerKW * 1000)} W`
+      : `${fmtDec(sim.instant.powerKW, 2)} kW`;
 
   // KPIs Principales del Simulador
   const aepNetEl = $('kpiAepReal');
-  aepNetEl.textContent = `${fmtInt(sim.aepRealNetKWh)} kWh`;
+  aepNetEl.textContent = Math.abs(sim.aepRealNetKWh) >= 1000000
+    ? `${fmtDec(sim.aepRealNetKWh / 1000000, 2)} GWh`
+    : `${fmtInt(sim.aepRealNetKWh)} kWh`;
   aepNetEl.className = `font-mono-tech text-2xl sm:text-3xl font-bold mt-1 ${sim.aepRealNetKWh <= 0 ? 'text-loss' : 'text-energy'}`;
 
   const gapBadge = $('kpiAepGap');
-  gapBadge.textContent = `Catálogo: ${fmtInt(sim.aepCatalogKWh)} kWh (${sim.gapPct >= 0 ? '+' : ''}${fmtDec(sim.gapPct, 1)}%)`;
+  const catStr = sim.aepCatalogKWh >= 1000000
+    ? `${fmtDec(sim.aepCatalogKWh / 1000000, 2)} GWh`
+    : `${fmtInt(sim.aepCatalogKWh)} kWh`;
+  gapBadge.textContent = `Catálogo: ${catStr} (${sim.gapPct >= 0 ? '+' : ''}${fmtDec(sim.gapPct, 1)}%)`;
   gapBadge.className = `text-xs font-mono-tech mt-1 ${sim.gapPct < -30 ? 'text-loss' : sim.gapPct < -10 ? 'text-warn' : 'text-secondary-var'}`;
 
   $('kpiCfReal').textContent = `${fmtDec(sim.cfRealPct, 1)}%`;
@@ -432,10 +466,9 @@ function updateLabelsAndKPIs(sim) {
   $('kpiLcoe').className = `font-mono-tech text-2xl sm:text-3xl font-bold mt-1 ${lcoe <= 0.16 ? 'text-energy' : lcoe <= 0.35 ? 'text-warn' : 'text-loss'}`;
   const pb = sim.economics.paybackYears;
   $('kpiPayback').textContent = Number.isFinite(pb) && pb < 80
-    ? `Payback ~${fmtDec(pb, 1)} años · ${fmtInt(sim.economics.co2AvoidedKg)} kg CO₂/año`
+    ? `Payback ~${fmtDec(pb, 1)} años · ${sim.economics.co2AvoidedKg >= 1000000 ? `${fmtDec(sim.economics.co2AvoidedKg / 1000, 0)} t` : `${fmtInt(sim.economics.co2AvoidedKg)} kg`} CO₂/año`
     : `Sin amortización en vida útil (${t.lifetimeYears} años)`;
 
-  // Tarjeta resumen físico del modelo activo
   $('activeModelMeta').innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
@@ -458,13 +491,11 @@ function updateAll(withPulse = false) {
 
   updateLabelsAndKPIs(sim);
 
-  // Sincronizar velocidad de viento con partículas ambientales y rotor del logo
   effects?.setWindSpeed(sim.shear.vHub);
   if (withPulse && hasInitialized) {
     effects?.pulseElements(['kpiAepReal', 'kpiCfReal', 'kpiVhub', 'kpiLcoe', 'hudPowerNow']);
   }
 
-  // Actualizar Túnel de Viento 2D
   tunnel?.updatePhysics({
     windMs: sim.shear.vHub,
     turbulenceTI: state.site.turbulenceTI,
@@ -477,16 +508,19 @@ function updateAll(withPulse = false) {
     yawDeg: state.site.yawDeg
   });
 
-  // Actualizar 3 Gráficas del Simulador
   charts?.renderPowerCurve($('powerCurveChart'), sim);
   charts?.renderWeibull($('weibullChart'), sim);
   charts?.renderWaterfall($('waterfallChart'), sim);
 
-  // Actualizar Auditoría de Fórmulas en vivo
   renderAuditEquations(sim);
 
-  // Actualizar Comparador Cara a Cara
-  const cmpSims = renderComparatorTable($('comparatorTableWrap'), $('comparatorVerdict'), state.compareIds, state.site);
+  const cmpSims = renderComparatorTable(
+    $('comparatorTableWrap'),
+    $('comparatorVerdict'),
+    state.compareIds,
+    state.site,
+    state.compareEqualHeight
+  );
   charts?.renderComparison($('compareChart'), cmpSims, state.compareChartMode);
 }
 
@@ -494,67 +528,117 @@ function updateAll(withPulse = false) {
    Eventos e Inicialización
    ========================================================================== */
 
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  const label = state.theme === 'dark' ? 'Modo Claro' : 'Modo Oscuro';
+  if ($('themeToggleLabel')) $('themeToggleLabel').textContent = label;
+  if ($('mobileThemeBtn')) $('mobileThemeBtn').textContent = label;
+  effects?.setTheme(state.theme);
+  updateAll(false);
+}
+
+function toggleFx() {
+  state.fxEnabled = !state.fxEnabled;
+  $('fxToggleBtn')?.classList.toggle('active', state.fxEnabled);
+  $('mobileFxBtn')?.classList.toggle('active', state.fxEnabled);
+  effects?.setEnabled(state.fxEnabled);
+}
+
+function exportJson() {
+  if (!lastSimulation) return;
+  const payload = {
+    app: 'AERO·LAB // Observatorio Eólico de Precisión',
+    exportedAt: new Date().toISOString(),
+    model: lastSimulation.turbine.name,
+    siteParameters: lastSimulation.site,
+    airDensityKgM3: Number(lastSimulation.air.rho.toFixed(4)),
+    hubWindSpeedMs: Number(lastSimulation.shear.vHub.toFixed(2)),
+    aepCatalogKWh: Math.round(lastSimulation.aepCatalogKWh),
+    aepRealNetKWh: Math.round(lastSimulation.aepRealNetKWh),
+    capacityFactorRealPct: Number(lastSimulation.cfRealPct.toFixed(2)),
+    lcoeEurKWh: Number.isFinite(lastSimulation.economics.lcoeEurKWh) ? Number(lastSimulation.economics.lcoeEurKWh.toFixed(3)) : null,
+    waterfall: lastSimulation.waterfall
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `aerolab_${lastSimulation.turbine.id}_${Math.round(state.site.vRef * 10)}ms.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 function bindEvents() {
-  // Tema Oscuro / Claro
-  $('themeToggleBtn')?.addEventListener('click', () => {
-    state.theme = state.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', state.theme);
-    $('themeToggleLabel').textContent = state.theme === 'dark' ? 'Modo Claro' : 'Modo Oscuro';
-    effects?.setTheme(state.theme);
-    updateAll();
-  });
+  $('themeToggleBtn')?.addEventListener('click', toggleTheme);
+  $('mobileThemeBtn')?.addEventListener('click', toggleTheme);
 
-  // Toggle FX (Partículas y Animaciones Ambientales)
-  $('fxToggleBtn')?.addEventListener('click', () => {
-    state.fxEnabled = !state.fxEnabled;
-    $('fxToggleBtn').classList.toggle('active', state.fxEnabled);
-    effects?.setEnabled(state.fxEnabled);
-  });
+  $('fxToggleBtn')?.addEventListener('click', toggleFx);
+  $('mobileFxBtn')?.addEventListener('click', toggleFx);
 
-  // Modo Didáctico vs. Auditoría Física
+  $('exportJsonBtn')?.addEventListener('click', exportJson);
+  $('mobileJsonBtn')?.addEventListener('click', exportJson);
+
+  $('printReportBtn')?.addEventListener('click', () => window.print());
+  $('mobilePdfBtn')?.addEventListener('click', () => window.print());
+
   $('modeDidacticBtn')?.addEventListener('click', () => setGlobalMode('didactic'));
   $('modeAuditBtn')?.addEventListener('click', () => setGlobalMode('audit'));
 
-  // Pestañas del Túnel de Viento
+  // Filtros del Atlas de Tecnologías (9 familias)
+  document.querySelectorAll('[data-tech-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.techFilter = btn.getAttribute('data-tech-filter');
+      document.querySelectorAll('[data-tech-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderTechFamilies();
+    });
+  });
+
+  // Pestañas del Túnel de Viento (sin doble cálculo)
   document.querySelectorAll('[data-tunnel-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const m = btn.getAttribute('data-tunnel-tab');
-      const mapModel = { hawt: 'bergey15', vawt: 'qr6', viv: 'vortex_tacoma', dawt: 'windlens_3kw', awe: 'skysails_pn14' };
-      setTunnelMode(m);
+      const mapModel = {
+        hawt: 'bergey15',
+        vawt: 'qr6',
+        savonius: 'windside_ws4',
+        viv: 'vortex_tacoma',
+        dawt: 'windlens_3kw',
+        bawt: 'bahrain_225',
+        awe: 'skysails_pn14'
+      };
       if (mapModel[m]) {
         selectTurbine(mapModel[m], true);
+      } else {
+        setTunnelMode(m);
       }
     });
   });
 
-  // Pausar / Reanudar Túnel
   $('tunnelPauseBtn')?.addEventListener('click', () => {
     const running = tunnel?.togglePause();
     $('tunnelPauseBtn').textContent = running ? 'Pausar flujo' : 'Reanudar flujo';
   });
 
-  // Slider rápido de viento en Hero
   $('heroWindSlider')?.addEventListener('input', (e) => {
     state.site.vRef = parseFloat(e.target.value);
     state.activePresetId = '';
     syncControlsFromState();
     renderSitePresets();
-    updateAll(false);
+    scheduleUpdate(false);
   });
 
-  // Selector de modelo activo en Simulador
   $('activeTurbineSelect')?.addEventListener('change', (e) => {
     selectTurbine(e.target.value, true);
   });
 
-  // Sliders del Simulador Físico
   const bindSlider = (id, key, parser = parseFloat) => {
     $(id)?.addEventListener('input', (e) => {
       state.site[key] = parser(e.target.value);
       state.activePresetId = '';
       if (key === 'vRef' && $('heroWindSlider')) $('heroWindSlider').value = state.site.vRef;
       renderSitePresets();
-      updateAll(false);
+      scheduleUpdate(false);
     });
     $(id)?.addEventListener('change', () => {
       effects?.pulseElements(['kpiAepReal', 'kpiCfReal', 'kpiVhub', 'kpiLcoe']);
@@ -607,43 +691,19 @@ function bindEvents() {
     updateAll(false);
   });
 
-  // Filtros de Casos Reales
+  $('cmpEqualHeightBtn')?.addEventListener('click', () => {
+    state.compareEqualHeight = !state.compareEqualHeight;
+    $('cmpEqualHeightBtn').classList.toggle('active', state.compareEqualHeight);
+    $('cmpEqualHeightBtn').textContent = state.compareEqualHeight ? 'Altura igualada' : 'Altura propia modelo';
+    updateAll(false);
+  });
+
   document.querySelectorAll('[data-case-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.caseFilter = btn.getAttribute('data-case-filter');
       document.querySelectorAll('[data-case-filter]').forEach((b) => b.classList.toggle('active', b === btn));
       renderFieldCases();
     });
-  });
-
-  // Exportar JSON del escenario simulado
-  $('exportJsonBtn')?.addEventListener('click', () => {
-    if (!lastSimulation) return;
-    const payload = {
-      app: 'AERO·LAB // Observatorio Eólico de Precisión',
-      exportedAt: new Date().toISOString(),
-      model: lastSimulation.turbine.name,
-      siteParameters: lastSimulation.site,
-      airDensityKgM3: Number(lastSimulation.air.rho.toFixed(4)),
-      hubWindSpeedMs: Number(lastSimulation.shear.vHub.toFixed(2)),
-      aepCatalogKWh: Math.round(lastSimulation.aepCatalogKWh),
-      aepRealNetKWh: Math.round(lastSimulation.aepRealNetKWh),
-      capacityFactorRealPct: Number(lastSimulation.cfRealPct.toFixed(2)),
-      lcoeEurKWh: Number.isFinite(lastSimulation.economics.lcoeEurKWh) ? Number(lastSimulation.economics.lcoeEurKWh.toFixed(3)) : null,
-      waterfall: lastSimulation.waterfall
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `aerolab_${lastSimulation.turbine.id}_${Math.round(state.site.vRef * 10)}ms.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  });
-
-  // Imprimir / Guardar PDF
-  $('printReportBtn')?.addEventListener('click', () => {
-    window.print();
   });
 }
 
@@ -658,16 +718,14 @@ function init() {
   document.documentElement.setAttribute('data-theme', state.theme);
   document.body.setAttribute('data-mode', state.mode);
 
-  // Inicializar motor de efectos, partículas ambientales y scroll-reveals
   effects = new PageEffects();
   state.fxEnabled = effects.enabled;
   $('fxToggleBtn')?.classList.toggle('active', state.fxEnabled);
+  $('mobileFxBtn')?.classList.toggle('active', state.fxEnabled);
 
-  // Poblar selectores de modelos
   populateTurbineSelects([$('activeTurbineSelect')], [state.activeTurbineId]);
   populateTurbineSelects([$('cmpSelect0'), $('cmpSelect1'), $('cmpSelect2')], state.compareIds);
 
-  // Renderizar botones presets del comparador
   const cmpPresetBar = $('comparePresetsBar');
   if (cmpPresetBar) {
     cmpPresetBar.innerHTML = COMPARE_PRESETS.map(
@@ -675,13 +733,13 @@ function init() {
     ).join('');
   }
 
-  // Inicializar Túnel de Viento y Gráficas
   const tunnelCanvas = $('windTunnelCanvas');
   if (tunnelCanvas) {
     tunnel = new WindTunnelCanvas(tunnelCanvas);
   }
   charts = new ChartsController();
 
+  configureHubSliderForTurbine(getTurbineById(state.activeTurbineId));
   renderTechFamilies();
   renderSitePresets();
   renderFieldCases();

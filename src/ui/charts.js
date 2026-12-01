@@ -1,8 +1,8 @@
 /**
  * Gestor de Gráficas Interactivas (Chart.js 4) — AERO·LAB
- * 1. Curva de Potencia P(v) Real vs. Catálogo vs. Límite de Betz
+ * 1. Curva de Potencia P(v) Real vs. Catálogo vs. Techo Físico (Betz / Betz A_exit / Loyd)
  * 2. Distribución de Weibull f(v) y Contribución Energética Anual
- * 3. Cascada de Pérdidas AEP (Teórica Catálogo → Real Neta)
+ * 3. Cascada de Pérdidas AEP en 7 escalones (separando cizalladura y densidad ρ)
  * 4. Gráfica del Comparador Cara a Cara (2–3 modelos)
  */
 
@@ -18,8 +18,7 @@ function getThemeColors() {
     energy: isLight ? '#059669' : '#10b981',
     energyFill: isLight ? 'rgba(5, 150, 105, 0.16)' : 'rgba(16, 185, 129, 0.18)',
     warn: isLight ? '#d97706' : '#f59e0b',
-    loss: isLight ? '#e11d48' : '#f43f5e',
-    ref: isLight ? '#64748b' : '#94a3b8'
+    loss: isLight ? '#e11d48' : '#f43f5e'
   };
 }
 
@@ -28,7 +27,7 @@ function baseOptions(c) {
     responsive: true,
     maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
-    animation: { duration: 280 },
+    animation: { duration: 220 },
     plugins: {
       legend: {
         labels: {
@@ -77,7 +76,6 @@ export class ChartsController {
     const c = getThemeColors();
     const labels = sim.curvePoints.map((pt) => `${pt.v.toFixed(1)}`);
     const maxP = sim.turbine.ratedPowerKW;
-    // Recorta visualmente el límite de Betz a 2.2x Prated para que la curva de potencia siga siendo legible
     const betzCap = maxP * 2.25;
     const betzData = sim.curvePoints.map((pt) => (pt.betzKW <= betzCap ? Number(pt.betzKW.toFixed(3)) : null));
     const catData = sim.curvePoints.map((pt) => Number(pt.powerCatalogKW.toFixed(3)));
@@ -111,11 +109,11 @@ export class ChartsController {
         pointRadius: 0
       },
       {
-        label: 'Límite físico de Betz (16/27 · ½ρAv³)',
+        label: sim.instant.ceilingLabel,
         data: betzData,
         borderColor: c.warn,
         borderDash: [2, 4],
-        borderWidth: 1.6,
+        borderWidth: 1.7,
         fill: false,
         tension: 0.2,
         pointRadius: 0
@@ -126,7 +124,7 @@ export class ChartsController {
       this.powerChart.data.labels = labels;
       this.powerChart.data.datasets = datasets;
       this.powerChart.options = opts;
-      this.powerChart.update();
+      this.powerChart.update('none');
     } else {
       this.powerChart = new window.Chart(canvas, {
         type: 'line',
@@ -185,7 +183,7 @@ export class ChartsController {
       this.weibullChart.data.labels = labels;
       this.weibullChart.data.datasets = datasets;
       this.weibullChart.options = opts;
-      this.weibullChart.update();
+      this.weibullChart.update('none');
     } else {
       this.weibullChart = new window.Chart(canvas, {
         type: 'bar',
@@ -218,7 +216,7 @@ export class ChartsController {
         data: values,
         backgroundColor: colors,
         borderRadius: 6,
-        maxBarThickness: 46
+        maxBarThickness: 42
       }
     ];
 
@@ -226,7 +224,7 @@ export class ChartsController {
       this.waterfallChart.data.labels = labels;
       this.waterfallChart.data.datasets = datasets;
       this.waterfallChart.options = opts;
-      this.waterfallChart.update();
+      this.waterfallChart.update('none');
     } else {
       this.waterfallChart = new window.Chart(canvas, {
         type: 'bar',
@@ -242,7 +240,6 @@ export class ChartsController {
     const palette = [c.wind, c.energy, c.warn];
 
     if (metricMode === 'curve') {
-      // Curva Cp(v) o potencia normalizada (% Prated) para comparar incluso escalas distintas
       const labels = simulations[0].curvePoints.map((p) => `${p.v.toFixed(1)}`);
       const datasets = simulations.map((sim, idx) => ({
         label: `${sim.turbine.name} (% P_nom)`,
@@ -266,7 +263,6 @@ export class ChartsController {
         options: opts
       });
     } else {
-      // Barras comparativas Factor de Capacidad Catálogo vs Real (%)
       const labels = simulations.map((s) => s.turbine.name);
       const opts = baseOptions(c);
       opts.scales.y.title = { display: true, text: 'Factor de Capacidad (%)', color: c.text, font: { size: 11 } };

@@ -1,7 +1,7 @@
 /**
  * Motor Físico Auditable (Unidades SI) — AERO·LAB
- * Todas las ecuaciones están basadas en aerodinámica clásica (Betz, Loyd, Strouhal),
- * capa límite atmosférica (perfil logarítmico) y normativa IEC 61400-2 / 61400-12-1.
+ * Soporta HAWT, VAWT (Darrieus/Helicoidal), Savonius (Arrastre), Vortex Bladeless (VIV),
+ * WindLens (DAWT), Aeromine (Bernoulli Estática), BAWT (Venturi en Edificios) y Cometas (AWE).
  */
 
 export const CONSTANTS = {
@@ -64,18 +64,19 @@ export function calcAirDensity(altitudeM, tempC) {
 
 /**
  * Perfil logarítmico de velocidad de viento v(z) en capa límite neutra.
- * Para cometas AWE (z > 100 m) limita la cizalladura logarítmica suavemente en la capa de Ekman.
+ * Limita la extrapolación logarítmica suavemente en la capa de Ekman (~350 m).
  */
 export function calcHubWindSpeed(vRef10m, hubHeightM, z0) {
   const safeZ0 = Math.max(0.0002, z0);
   const zRef = Math.max(CONSTANTS.Z_REF, safeZ0 * 2.2);
-  const zClamped = Math.min(Math.max(hubHeightM, safeZ0 * 2.2), 320);
+  const zClamped = Math.min(Math.max(hubHeightM, safeZ0 * 2.2), 350);
   const factor = Math.log(zClamped / safeZ0) / Math.log(zRef / safeZ0);
   const vHub = Math.max(0.5, vRef10m * factor);
   return {
     vHub,
     shearFactor: factor,
-    effectiveZ: zClamped,
+    effectiveZ: hubHeightM,
+    zModel: zClamped,
     zRef
   };
 }
@@ -98,17 +99,33 @@ export function calcEnergyPatternFactor(k) {
 }
 
 /**
- * Potencia eléctrica instantánea (kW) a velocidad v y densidad rho.
- * Modela HAWT, VAWT, Vortex Bladeless (VIV), WindLens (DAWT) y Cometas (AWE).
+ * Potencia eléctrica instantánea (kW) y techo teórico físico a velocidad v y densidad rho.
  */
 export function calcPowerAtWind(turbine, v, rho = CONSTANTS.RHO0) {
-  if (v < turbine.cutInMs || v > turbine.cutOutMs) {
-    return { powerKW: 0, cpEff: 0, cpExit: 0, betzKW: 0.5 * rho * turbine.sweptAreaM2 * Math.pow(v, 3) * CONSTANTS.BETZ_LIMIT / 1000, availableKW: 0.5 * rho * turbine.sweptAreaM2 * Math.pow(v, 3) / 1000 };
+  const vEff = turbine.architecture === 'bawt' && turbine.venturiGain
+    ? v * turbine.venturiGain
+    : v;
+
+  const availableW = 0.5 * rho * turbine.sweptAreaM2 * Math.pow(vEff, 3);
+  const availableKW = availableW / 1000;
+
+  // Techo teórico físicamente coherente con cada arquitectura
+  let ceilingKW = (availableW * CONSTANTS.BETZ_LIMIT) / 1000;
+  let ceilingLabel = 'Límite físico de Betz (16/27 · ½ρAv³)';
+
+  if (turbine.architecture === 'dawt' && turbine.exitAreaM2) {
+    ceilingKW = (0.5 * rho * turbine.exitAreaM2 * Math.pow(v, 3) * CONSTANTS.BETZ_LIMIT) / 1000;
+    ceilingLabel = `Límite Betz sobre salida brida (A_exit = ${turbine.exitAreaM2} m²)`;
+  } else if (turbine.architecture === 'awe') {
+    const loydFactor = (2 / 27) * turbine.clWing * Math.pow(turbine.glidingRatioLD, 2);
+    ceilingKW = (0.5 * rho * turbine.wingAreaM2 * Math.pow(v, 3) * (2 * loydFactor) * 0.35) / 1000;
+    ceilingLabel = 'Techo Loyd (vuelo cruzado · factor ciclo práctico)';
   }
 
-  const availableW = 0.5 * rho * turbine.sweptAreaM2 * Math.pow(v, 3);
-  const betzKW = (availableW * CONSTANTS.BETZ_LIMIT) / 1000;
-  const availableKW = availableW / 1000;
+  if (v < turbine.cutInMs || v > turbine.cutOutMs) {
+    return { powerKW: 0, cpEff: 0, cpExit: 0, betzKW: ceilingKW, ceilingLabel, availableKW };
+  }
+
   const ratedKW = turbine.ratedPowerKW;
   let powerKW = 0;
 
@@ -124,26 +141,30 @@ export function calcPowerAtWind(turbine, v, rho = CONSTANTS.RHO0) {
     // Ecuación límite de Loyd (1980) para vuelo cruzado + eficiencia ciclo yo-yo
     const loydFactor = (2 / 27) * turbine.clWing * Math.pow(turbine.glidingRatioLD, 2);
     const loydW = 0.5 * rho * turbine.wingAreaM2 * Math.pow(v, 3) * (2 * loydFactor);
-    // Eficiencia práctica real del ciclo de tracción/recogida y ángulo de elevación (cos³β ≈ 0,68)
     const practicalFactor = 0.24 * turbine.cycleEfficiency * turbine.etaDrive * turbine.etaInverter;
     const ramp = Math.min(1, Math.pow((v - turbine.cutInMs) / 2.2, 0.85));
     powerKW = Math.min(ratedKW, (loydW * practicalFactor * ramp) / 1000);
+  } else if (turbine.architecture === 'savonius') {
+    // Savonius: par de arranque suave pero techo de arrastre bajo (TSR < 1)
+    const norm = Math.max(0, Math.min(1, (v - turbine.cutInMs) / Math.max(1, turbine.ratedWindMs - turbine.cutInMs)));
+    const cpLocal = turbine.cpPeak * (0.55 + 0.45 * Math.sin(norm * Math.PI * 0.72));
+    const rawKW = (availableW * cpLocal * turbine.etaDrive * turbine.etaInverter) / 1000;
+    const knee = ratedKW / Math.pow(1 + Math.pow(ratedKW / Math.max(rawKW, 1e-6), 4.0), 1 / 4.0);
+    powerKW = Math.min(ratedKW, knee);
   } else {
-    // HAWT, VAWT y WindLens (DAWT): curva física Cp(v) con rampa suave y regulación nominal
+    // HAWT, VAWT sustentación, WindLens (DAWT), Aeromine (Bernoulli) y BAWT
     const vIn = turbine.cutInMs;
     const vR = turbine.ratedWindMs;
     const norm = Math.max(0, Math.min(1, (v - vIn) / Math.max(0.5, vR - vIn)));
-    // Factor de eficiencia aerodinámica: sube desde el arranque hasta pico cerca de 0.65·vR
     const cpShape = Math.pow(Math.sin(Math.min(1, norm * 1.15) * (Math.PI / 2)), 0.72);
     const cpLocal = turbine.cpPeak * (0.42 + 0.58 * cpShape);
     const mechElecKW = (availableW * cpLocal * turbine.etaDrive * turbine.etaInverter) / 1000;
-
-    // Transición suave hacia potencia nominal (rodilla de regulación)
     const knee = ratedKW / Math.pow(1 + Math.pow(ratedKW / Math.max(mechElecKW, 1e-6), 4.5), 1 / 4.5);
     powerKW = Math.min(ratedKW, knee);
   }
 
-  const cpEff = availableKW > 1e-6 ? powerKW / availableKW : 0;
+  const baseWindKW = (0.5 * rho * turbine.sweptAreaM2 * Math.pow(v, 3)) / 1000;
+  const cpEff = baseWindKW > 1e-6 ? powerKW / baseWindKW : 0;
   const cpExit = turbine.exitAreaM2
     ? (powerKW * 1000) / Math.max(1e-6, 0.5 * rho * turbine.exitAreaM2 * Math.pow(v, 3))
     : cpEff;
@@ -152,8 +173,9 @@ export function calcPowerAtWind(turbine, v, rho = CONSTANTS.RHO0) {
     powerKW,
     cpEff,
     cpExit,
-    betzKW,
-    availableKW
+    betzKW: ceilingKW,
+    ceilingLabel,
+    availableKW: baseWindKW
   };
 }
 
@@ -173,14 +195,15 @@ export function calcRotorKinematics(turbine, v) {
   }
   const r = turbine.rotorDiameterM / 2;
   const tipSpeedRaw = turbine.tsrOpt * Math.min(v, turbine.ratedWindMs);
-  const tipSpeedMs = Math.min(tipSpeedRaw, turbine.architecture === 'vawt' ? 42 : 75);
+  const maxTip = turbine.architecture === 'savonius' ? 16 : turbine.architecture === 'vawt' ? 45 : 88;
+  const tipSpeedMs = Math.min(tipSpeedRaw, maxTip);
   const omegaRadS = tipSpeedMs / Math.max(0.2, r);
   const rpm = (omegaRadS * 60) / (2 * Math.PI);
   return { omegaRadS, rpm, tipSpeedMs };
 }
 
 /**
- * Simulación anual completa (AEP Teórica vs. AEP Real + cascada de pérdidas + economía).
+ * Simulación anual completa (AEP Catálogo vs. AEP Real + cascada de 7 pasos + economía EUR).
  */
 export function simulateTurbine(turbine, site) {
   const {
@@ -196,27 +219,26 @@ export function simulateTurbine(turbine, site) {
     electricityPriceEur = 0.18
   } = site;
 
-  const effectiveHubH = turbine.architecture === 'awe'
-    ? Math.max(180, hubHeightM * 10) // Para AWE permite escalar altitud de vuelo 180–500 m
-    : hubHeightM;
+  const minH = turbine.minHubHeightM ?? 6;
+  const maxH = turbine.maxHubHeightM ?? 60;
+  const clampedHubH = Math.max(minH, Math.min(maxH, hubHeightM));
 
   const air = calcAirDensity(altitudeM, tempC);
-  const shear = calcHubWindSpeed(vRef, effectiveHubH, z0);
+  const shear = calcHubWindSpeed(vRef, clampedHubH, z0);
 
-  // 1) Referencia de catálogo: velocidad nominal de referencia vRef (o en torre estándar z0=0.03m), ρ0=1.225, sin pérdidas de entorno
-  const stdShear = calcHubWindSpeed(vRef, turbine.defaultHubHeightM, 0.03);
+  // Referencia de catálogo: torre estándar del fabricante en terreno abierto IEC (z0 = 0,03 m) y ρ0 = 1,225 kg/m³
+  const stdZ0 = turbine.category === 'utility' ? 0.0005 : 0.03;
+  const stdShear = calcHubWindSpeed(vRef, turbine.defaultHubHeightM, stdZ0);
   const vCatalogMean = stdShear.vHub;
   const cCatalog = calcWeibullScale(vCatalogMean, weibullK);
 
-  // 2) Condición real del emplazamiento (altura + rugosidad + densidad del aire)
   const vSiteMean = shear.vHub;
   const cSite = calcWeibullScale(vSiteMean, weibullK);
 
-  // Integración numérica en intervalos dv = 0.25 m/s de 0 a 35 m/s
   const dv = 0.25;
   let aepCatalogKWh = 0;
-  let aepSiteDensityKWh = 0;
-  let aepSiteStdRhoKWh = 0;
+  let aepAfterShearKWh = 0;
+  let aepAfterDensityKWh = 0;
   let invLowLoadWeighted = 0;
   let weightSum = 0;
 
@@ -227,8 +249,6 @@ export function simulateTurbine(turbine, site) {
     const pStd = calcPowerAtWind(turbine, v, CONSTANTS.RHO0);
     const pSite = calcPowerAtWind(turbine, v, air.rho);
     const pdfSite = weibullPDF(v, weibullK, cSite);
-    const pdfCat = weibullPDF(v, weibullK, cCatalog);
-    const energyDensitySite = 0.5 * air.rho * Math.pow(v, 3) * pdfSite; // W/m² por (m/s)
     curvePoints.push({
       v,
       powerCatalogKW: pStd.powerKW,
@@ -240,8 +260,6 @@ export function simulateTurbine(turbine, site) {
     weibullPoints.push({
       v,
       pdfSite,
-      pdfCat,
-      energyDensitySite,
       aepContributionKWh: pSite.powerKW * pdfSite * CONSTANTS.HOURS_YEAR
     });
   }
@@ -249,39 +267,38 @@ export function simulateTurbine(turbine, site) {
   for (let v = dv / 2; v <= 35; v += dv) {
     const pdfCat = weibullPDF(v, weibullK, cCatalog);
     const pdfSite = weibullPDF(v, weibullK, cSite);
-    const pCat = calcPowerAtWind(turbine, v, CONSTANTS.RHO0).powerKW;
-    const pSiteStdRho = calcPowerAtWind(turbine, v, CONSTANTS.RHO0).powerKW;
-    const pSiteRealRho = calcPowerAtWind(turbine, v, air.rho).powerKW;
+    const pStdRho = calcPowerAtWind(turbine, v, CONSTANTS.RHO0).powerKW;
+    const pRealRho = calcPowerAtWind(turbine, v, air.rho).powerKW;
 
-    aepCatalogKWh += pCat * pdfCat * dv * CONSTANTS.HOURS_YEAR;
-    aepSiteStdRhoKWh += pSiteStdRho * pdfSite * dv * CONSTANTS.HOURS_YEAR;
-    aepSiteDensityKWh += pSiteRealRho * pdfSite * dv * CONSTANTS.HOURS_YEAR;
+    aepCatalogKWh += pStdRho * pdfCat * dv * CONSTANTS.HOURS_YEAR;
+    aepAfterShearKWh += pStdRho * pdfSite * dv * CONSTANTS.HOURS_YEAR;
+    aepAfterDensityKWh += pRealRho * pdfSite * dv * CONSTANTS.HOURS_YEAR;
 
-    // Eficiencia degradada del inversor en carga parcial (< 20% Prated)
-    const loadFrac = pSiteRealRho / Math.max(0.01, turbine.ratedPowerKW);
+    const loadFrac = pRealRho / Math.max(0.01, turbine.ratedPowerKW);
     const invPenalty = loadFrac < 0.15 ? 0.88 + 0.8 * loadFrac : 1.0;
-    invLowLoadWeighted += pSiteRealRho * pdfSite * dv * invPenalty;
-    weightSum += pSiteRealRho * pdfSite * dv;
+    invLowLoadWeighted += pRealRho * pdfSite * dv * invPenalty;
+    weightSum += pRealRho * pdfSite * dv;
   }
 
   // Factores de pérdida real auditables
   const tiExcess = Math.max(0, turbulenceTI - 12);
-  const turbSlope = turbine.architecture === 'vawt' ? 0.0045 : turbine.architecture === 'awe' ? 0.004 : 0.0085;
+  const turbSlopeMap = { savonius: 0.0035, vawt: 0.0045, awe: 0.004, bernoulli: 0.0065, bawt: 0.0095 };
+  const turbSlope = turbSlopeMap[turbine.architecture] ?? 0.0085;
   const lossTurbFrac = Math.min(0.35, tiExcess * turbSlope);
 
   const yawRad = (yawDeg * Math.PI) / 180;
-  const lossYawFrac = Math.min(0.35, (1 - Math.pow(Math.cos(yawRad), 3)) * turbine.yawSensitivity);
+  const lossYawFrac = Math.min(0.42, (1 - Math.pow(Math.cos(yawRad), 3)) * turbine.yawSensitivity);
 
   const invFactor = weightSum > 0 ? invLowLoadWeighted / weightSum : 0.94;
-  const lossElecWakeFrac = Math.min(0.22, (1 - invFactor) + 0.035); // inversor baja carga + cableado/estela
+  const lossElecWakeFrac = Math.min(0.22, (1 - invFactor) + 0.035);
   const availFrac = Math.max(0.5, Math.min(1, availabilityPct / 100));
   const standbyKWh = (turbine.standbyWatts * CONSTANTS.HOURS_YEAR) / 1000;
 
-  // Cascada secuencial auditable
-  const afterShearAndRho = aepSiteDensityKWh;
-  const lossShearRhoKWh = afterShearAndRho - aepCatalogKWh; // puede ser negativo (pérdida) o positivo (ganancia en torre alta)
-  const afterTurb = afterShearAndRho * (1 - lossTurbFrac);
-  const lossTurbKWh = afterTurb - afterShearAndRho;
+  // Cascada secuencial auditable en 7 escalones (separando cizalladura y densidad ρ)
+  const deltaShearKWh = aepAfterShearKWh - aepCatalogKWh;
+  const deltaRhoKWh = aepAfterDensityKWh - aepAfterShearKWh;
+  const afterTurb = aepAfterDensityKWh * (1 - lossTurbFrac);
+  const lossTurbKWh = afterTurb - aepAfterDensityKWh;
   const afterYaw = afterTurb * (1 - lossYawFrac);
   const lossYawKWh = afterYaw - afterTurb;
   const afterElec = afterYaw * (1 - lossElecWakeFrac);
@@ -290,19 +307,17 @@ export function simulateTurbine(turbine, site) {
   const lossAvailKWh = afterAvail - afterElec;
   const aepRealNetKWh = afterAvail - standbyKWh;
 
-  // Factores de capacidad y potencia instantánea en vSiteMean
   const maxTheoreticalYearKWh = turbine.ratedPowerKW * CONSTANTS.HOURS_YEAR;
   const cfCatalogPct = (aepCatalogKWh / maxTheoreticalYearKWh) * 100;
   const cfRealPct = (Math.max(0, aepRealNetKWh) / maxTheoreticalYearKWh) * 100;
   const gapPct = aepCatalogKWh > 0 ? ((aepRealNetKWh - aepCatalogKWh) / aepCatalogKWh) * 100 : 0;
 
-  // Métricas instantáneas en velocidad media de buje
   const instant = calcPowerAtWind(turbine, vSiteMean, air.rho);
   const kinematics = calcRotorKinematics(turbine, vSiteMean);
   const ke = calcEnergyPatternFactor(weibullK);
   const windPowerDensityWm2 = 0.5 * air.rho * Math.pow(cSite, 3) * gamma(1 + 3 / weibullK);
 
-  // Economía orientativa (EUR, tasa descuento real 4%)
+  // Economía orientativa (EUR, WACC real 4%)
   const r = 0.04;
   const n = turbine.lifetimeYears;
   const crf = (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
@@ -314,28 +329,23 @@ export function simulateTurbine(turbine, site) {
 
   return {
     turbine,
-    site: { ...site, effectiveHubH },
+    site: { ...site, hubHeightM: clampedHubH },
     air,
     shear,
-    weibull: {
-      k: weibullK,
-      cSite,
-      cCatalog,
-      ke,
-      windPowerDensityWm2
-    },
+    weibull: { k: weibullK, cSite, cCatalog, ke, windPowerDensityWm2 },
     instant,
     kinematics,
     aepCatalogKWh,
-    aepSiteStdRhoKWh,
-    aepSiteDensityKWh,
+    aepAfterShearKWh,
+    aepSiteDensityKWh: aepAfterDensityKWh,
     aepRealNetKWh,
     standbyKWh,
     cfCatalogPct,
     cfRealPct,
     gapPct,
     losses: {
-      lossShearRhoKWh,
+      deltaShearKWh,
+      deltaRhoKWh,
       lossTurbFrac,
       lossTurbKWh,
       lossYawFrac,
@@ -347,12 +357,13 @@ export function simulateTurbine(turbine, site) {
       standbyKWh
     },
     waterfall: [
-      { label: 'Catálogo IEC (Estándar)', value: aepCatalogKWh, type: 'base' },
-      { label: 'Emplazamiento (z, z₀, ρ)', value: afterShearAndRho, delta: lossShearRhoKWh, type: lossShearRhoKWh >= 0 ? 'gain' : 'loss' },
-      { label: `Turbulencia (TI ${turbulenceTI}%)`, value: afterTurb, delta: lossTurbKWh, type: 'loss' },
-      { label: `Desalineación Yaw (${yawDeg}°)`, value: afterYaw, delta: lossYawKWh, type: 'loss' },
-      { label: 'Inversor / Estela / Cable', value: afterElec, delta: lossElecKWh, type: 'loss' },
-      { label: `Disp. (${availabilityPct}%) y Standby`, value: aepRealNetKWh, delta: lossAvailKWh - standbyKWh, type: 'final' }
+      { label: 'Catálogo IEC', value: aepCatalogKWh, type: 'base' },
+      { label: `Cizalladura (z, z₀)`, value: aepAfterShearKWh, delta: deltaShearKWh, type: deltaShearKWh >= 0 ? 'gain' : 'loss' },
+      { label: `Densidad ρ (${air.rho.toFixed(2)})`, value: aepAfterDensityKWh, delta: deltaRhoKWh, type: deltaRhoKWh >= 0 ? 'gain' : 'loss' },
+      { label: `Turbulencia (${turbulenceTI}%)`, value: afterTurb, delta: lossTurbKWh, type: 'loss' },
+      { label: `Error Yaw (${yawDeg}°)`, value: afterYaw, delta: lossYawKWh, type: 'loss' },
+      { label: 'Inversor / Estela', value: afterElec, delta: lossElecKWh, type: 'loss' },
+      { label: `Real Neta (${availabilityPct}%)`, value: aepRealNetKWh, delta: lossAvailKWh - standbyKWh, type: 'final' }
     ],
     economics: {
       lcoeEurKWh,
