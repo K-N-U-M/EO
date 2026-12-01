@@ -5,6 +5,7 @@
 
 import { TURBINES, getTurbineById } from '../data/turbines.js';
 import { simulateTurbine } from '../physics/engine.js';
+import { getTurbineMedia, wireImageFallbacks } from './media.js';
 
 export const COMPARE_PRESETS = [
   {
@@ -49,7 +50,7 @@ function fmtDec(n, d = 2) {
   return n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
-export function renderComparatorTable(container, verdictEl, selectedIds, site, equalHeightMode = false) {
+export function renderComparatorTable(container, verdictEl, selectedIds, site, equalHeightMode = false, onOpenLightbox = null) {
   const sims = selectedIds.map((id) => {
     const t = getTurbineById(id);
     // Por defecto cada tecnología opera en su altura realista (evitando montar una micro de 1,5 kW a 150 m)
@@ -124,16 +125,28 @@ export function renderComparatorTable(container, verdictEl, selectedIds, site, e
   ];
 
   const headerCols = sims
-    .map(
-      (s, i) => `
-      <th class="min-w-[175px]">
+    .map((s, i) => {
+      const media = getTurbineMedia(s.turbine);
+      return `
+      <th class="min-w-[185px]">
+        <div class="photo-frame rounded-lg h-24 w-full mb-2 overflow-hidden">
+          <img
+            src="${media.imageUrl}"
+            alt="Foto real de ${s.turbine.name}"
+            data-turbine-img="${s.turbine.id}"
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            class="turbine-photo w-full h-full object-cover cursor-zoom-in"
+            title="Haz clic para ampliar (${media.credit})"
+          />
+        </div>
         <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full" style="background:${i === 0 ? 'var(--accent-wind)' : i === 1 ? 'var(--accent-energy)' : 'var(--accent-warn)'}"></span>
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${i === 0 ? 'var(--accent-wind)' : i === 1 ? 'var(--accent-energy)' : 'var(--accent-warn)'}"></span>
           <span class="text-primary-var normal-case text-sm font-bold tracking-normal">${s.turbine.name}</span>
         </div>
         <div class="text-[11px] font-normal text-muted-var normal-case mt-0.5">${s.turbine.manufacturer} (${s.turbine.country})</div>
-      </th>`
-    )
+      </th>`;
+    })
     .join('');
 
   const bodyRows = rows
@@ -151,7 +164,7 @@ export function renderComparatorTable(container, verdictEl, selectedIds, site, e
       <table class="tech-table w-full">
         <thead>
           <tr>
-            <th class="min-w-[190px]">Parámetro Físico / Técnico</th>
+            <th class="min-w-[190px] align-bottom">Parámetro Físico / Técnico</th>
             ${headerCols}
           </tr>
         </thead>
@@ -159,6 +172,8 @@ export function renderComparatorTable(container, verdictEl, selectedIds, site, e
       </table>
     </div>
   `;
+
+  wireImageFallbacks(container, getTurbineById, onOpenLightbox);
 
   if (verdictEl) {
     const lcoeStr = Number.isFinite(bestLcoe.economics.lcoeEurKWh) && bestLcoe.economics.lcoeEurKWh < 50

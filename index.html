@@ -64,6 +64,7 @@
 
       <nav aria-label="Navegación principal" class="hidden lg:flex items-center gap-5 text-xs font-medium text-secondary-var">
         <a href="#techSection" class="nav-link hover:text-[var(--text-primary)]">Tecnologías</a>
+        <a href="#modelsGallerySection" class="nav-link hover:text-[var(--text-primary)]">Modelos (22)</a>
         <a href="#simulatorSection" class="nav-link hover:text-[var(--text-primary)]">Simulador</a>
         <a href="#auditSection" class="nav-link hover:text-[var(--text-primary)]">Fórmulas SI</a>
         <a href="#comparatorSection" class="nav-link hover:text-[var(--text-primary)]">Comparador</a>
@@ -223,6 +224,29 @@
       </div>
 
       <div id="techFamiliesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ====================================================================
+         SECCIÓN 2B: GALERÍA FOTOGRÁFICA REAL DE LOS 22 MODELOS
+         ==================================================================== -->
+    <section id="modelsGallerySection" class="py-12 border-t border-[var(--border-hairline)]">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7" data-reveal="up">
+        <div>
+          <div class="font-mono-tech text-xs uppercase tracking-widest text-energy font-semibold">01B · Catálogo Fotográfico Real</div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-primary-var mt-1">
+            Galería Real de Referencia (22 Modelos Verificados)
+          </h2>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-gallery-filter="all" class="pill-tab active text-xs px-3 py-1.5 rounded-lg cursor-pointer">Todos (22)</button>
+          <button type="button" data-gallery-filter="pico_micro" class="pill-tab text-xs px-3 py-1.5 rounded-lg cursor-pointer">Pico & Micro</button>
+          <button type="button" data-gallery-filter="mini" class="pill-tab text-xs px-3 py-1.5 rounded-lg cursor-pointer">Minieólica</button>
+          <button type="button" data-gallery-filter="disruptive" class="pill-tab text-xs px-3 py-1.5 rounded-lg cursor-pointer">Disruptivas</button>
+          <button type="button" data-gallery-filter="utility" class="pill-tab text-xs px-3 py-1.5 rounded-lg cursor-pointer">Offshore 15–20 MW</button>
+        </div>
+      </div>
+
+      <div id="modelsGalleryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
     </section>
 
     <!-- ====================================================================
@@ -542,6 +566,28 @@
       </div>
     </div>
   </footer>
+
+  <!-- Modal Lightbox Fotográfico de Referencia -->
+  <div id="photoLightbox" class="lightbox-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div class="surface-card rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl">
+      <div class="relative bg-[#050911] flex items-center justify-center max-h-[68vh] overflow-hidden">
+        <img id="lightboxImg" src="" alt="" referrerpolicy="no-referrer" class="max-h-[68vh] w-auto max-w-full object-contain" />
+        <button id="lightboxCloseBtn" type="button" class="absolute top-3 right-3 tunnel-hud-chip rounded-lg px-3 py-1.5 text-xs font-mono-tech hover:border-cyan-400 cursor-pointer" aria-label="Cerrar imagen">
+          Cerrar ✕
+        </button>
+      </div>
+      <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 id="lightboxTitle" class="font-display text-base sm:text-lg font-bold text-primary-var"></h3>
+          <p id="lightboxMeta" class="font-mono-tech text-[11px] text-wind mt-0.5"></p>
+          <p id="lightboxCredit" class="text-xs text-muted-var mt-1"></p>
+        </div>
+        <a id="lightboxSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="pill-tab text-xs px-3.5 py-2 rounded-lg shrink-0 text-center">
+          Ver fuente oficial ↗
+        </a>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="./src/ui/app.js"></script>
 </body>

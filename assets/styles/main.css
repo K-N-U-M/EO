@@ -647,6 +647,29 @@ body.fx-reduced [data-reveal] {
   background: var(--accent-wind);
 }
 
+/* Marcos fotográficos reales con zoom suave y Lightbox */
+.photo-frame {
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  position: relative;
+}
+
+.photo-frame .turbine-photo {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+}
+
+.photo-frame:hover .turbine-photo {
+  transform: scale(1.06);
+  filter: brightness(1.05);
+}
+
+.lightbox-backdrop {
+  background: rgba(4, 8, 16, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: fadeSlideUp 0.22s ease-out;
+}
+
 /* Estilos de impresión / Informe PDF */
 @media print {
   header,

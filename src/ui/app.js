@@ -3,7 +3,7 @@
  * 9 familias tecnológicas · 22 modelos reales verificados · 7 regímenes en túnel 2D
  */
 
-import { TECH_FAMILIES, getTurbineById } from '../data/turbines.js';
+import { TECH_FAMILIES, TURBINES, getTurbineById } from '../data/turbines.js';
 import { FIELD_CASES } from '../data/cases.js';
 import { CERTIFICATIONS, SITE_PRESETS } from '../data/certifications.js';
 import { simulateTurbine, calcStrouhalFreq } from '../physics/engine.js';
@@ -12,6 +12,7 @@ import { WindTunnelCanvas } from './windTunnel.js';
 import { ChartsController } from './charts.js';
 import { COMPARE_PRESETS, renderComparatorTable, populateTurbineSelects } from './comparator.js';
 import { PageEffects } from './effects.js';
+import { getTurbineMedia, wireImageFallbacks, PhotoLightbox } from './media.js';
 
 const state = {
   theme: 'dark',
@@ -20,6 +21,7 @@ const state = {
   activeTurbineId: 'bergey15',
   tunnelMode: 'hawt',
   techFilter: 'all',
+  galleryFilter: 'all',
   compareIds: ['bergey15', 'qr6', 'windlens_3kw'],
   compareChartMode: 'aep', // 'aep' | 'curve'
   compareEqualHeight: false,
@@ -42,6 +44,7 @@ const state = {
 let tunnel = null;
 let charts = null;
 let effects = null;
+let lightbox = null;
 let lastSimulation = null;
 let hasInitialized = false;
 let pendingUpdateRaf = null;
@@ -153,6 +156,72 @@ function renderTechFamilies() {
       const modelId = btn.getAttribute('data-rep-model');
       selectTurbine(modelId, true);
       $('heroSection')?.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  effects?.observeReveals(container);
+}
+
+function renderModelsGallery() {
+  const container = $('modelsGalleryGrid');
+  if (!container) return;
+
+  const filtered = TURBINES.filter((t) => {
+    if (state.galleryFilter === 'all') return true;
+    if (state.galleryFilter === 'pico_micro') return t.category === 'pico' || t.category === 'micro';
+    return t.category === state.galleryFilter;
+  });
+
+  container.innerHTML = filtered.map((t, idx) => {
+    const media = getTurbineMedia(t);
+    const pStr = t.ratedPowerKW >= 1000 ? `${t.ratedPowerKW / 1000} MW` : `${t.ratedPowerKW} kW`;
+    const isActive = t.id === state.activeTurbineId;
+    return `
+    <article class="surface-card card-interactive rounded-2xl overflow-hidden flex flex-col justify-between ${isActive ? 'ring-1 ring-[var(--accent-wind)]' : ''}" data-reveal="up" data-stagger="${idx % 4}">
+      <div>
+        <div class="photo-frame h-40 w-full overflow-hidden border-0 border-b border-[var(--border-hairline)]">
+          <img
+            src="${media.imageUrl}"
+            alt="Foto real de ${t.name}"
+            data-turbine-img="${t.id}"
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            class="turbine-photo w-full h-full object-cover cursor-zoom-in"
+            title="Haz clic para ampliar (${media.credit})"
+          />
+          <span class="absolute top-2 left-2 tunnel-hud-chip rounded-md px-2 py-0.5 text-[10px] font-mono-tech font-semibold">${pStr}</span>
+          <span class="absolute top-2 right-2 tunnel-hud-chip rounded-md px-2 py-0.5 text-[10px] font-mono-tech text-cyan-300">D ${t.rotorDiameterM} m</span>
+        </div>
+        <div class="p-3.5">
+          <div class="text-[10px] font-mono-tech uppercase tracking-wider text-muted-var">${t.categoryLabel}</div>
+          <h3 class="font-display text-sm font-bold text-primary-var mt-0.5 leading-snug">${t.name}</h3>
+          <div class="text-[11px] text-secondary-var mt-0.5">${t.manufacturer} (${t.country})</div>
+          <div class="flex flex-wrap gap-1 mt-2">
+            <span class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-wind-dim text-wind">${t.certifications[0]}</span>
+            <span class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded surface-inset text-secondary-var">A ${t.sweptAreaM2} m²</span>
+          </div>
+        </div>
+      </div>
+      <div class="px-3.5 pb-3.5 pt-2 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[11px]">
+        <button type="button" data-zoom-model="${t.id}" class="text-secondary-var hover:text-[var(--text-primary)] cursor-pointer">Ampliar foto</button>
+        <button type="button" data-sim-model="${t.id}" class="font-semibold text-wind hover:underline cursor-pointer">Simular →</button>
+      </div>
+    </article>`;
+  }).join('');
+
+  wireImageFallbacks(container, getTurbineById, (t, src) => lightbox?.open(t, src));
+
+  container.querySelectorAll('[data-zoom-model]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const t = getTurbineById(btn.getAttribute('data-zoom-model'));
+      lightbox?.open(t);
+    });
+  });
+
+  container.querySelectorAll('[data-sim-model]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectTurbine(btn.getAttribute('data-sim-model'), true);
+      $('simulatorSection')?.scrollIntoView({ behavior: 'smooth' });
     });
   });
 
@@ -469,19 +538,44 @@ function updateLabelsAndKPIs(sim) {
     ? `Payback ~${fmtDec(pb, 1)} años · ${sim.economics.co2AvoidedKg >= 1000000 ? `${fmtDec(sim.economics.co2AvoidedKg / 1000, 0)} t` : `${fmtInt(sim.economics.co2AvoidedKg)} kg`} CO₂/año`
     : `Sin amortización en vida útil (${t.lifetimeYears} años)`;
 
-  $('activeModelMeta').innerHTML = `
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <span class="font-display font-bold text-base text-primary-var">${t.name}</span>
-        <span class="text-xs text-muted-var ml-2">${t.manufacturer} (${t.country}) · ${t.categoryLabel}</span>
+  const media = getTurbineMedia(t);
+  const metaEl = $('activeModelMeta');
+  if (metaEl) {
+    metaEl.innerHTML = `
+      <div class="flex flex-col sm:flex-row gap-4 items-start">
+        <div class="photo-frame rounded-xl w-full sm:w-52 h-36 shrink-0 overflow-hidden">
+          <img
+            src="${media.imageUrl}"
+            alt="Foto real de referencia de ${t.name}"
+            data-turbine-img="${t.id}"
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            class="turbine-photo w-full h-full object-cover cursor-zoom-in"
+            title="Haz clic para ampliar (${media.credit})"
+          />
+          <span class="absolute bottom-1.5 right-1.5 tunnel-hud-chip rounded px-1.5 py-0.5 text-[9px] font-mono-tech pointer-events-none">Ampliar ⤢</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-display font-bold text-base text-primary-var">${t.name}</span>
+              <span class="text-xs text-muted-var ml-2">${t.manufacturer} (${t.country}) · ${t.categoryLabel}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${t.certifications.map((c) => `<span class="text-[11px] font-mono-tech px-2 py-0.5 rounded bg-wind-dim text-wind">${c}</span>`).join('')}
+            </div>
+          </div>
+          <p class="text-xs text-secondary-var mt-2 leading-relaxed">${t.summary}</p>
+          <p class="text-xs text-primary-var mt-2 didactic-note leading-relaxed"><strong>Clave física:</strong> ${t.physicsHighlight}</p>
+          <div class="mt-2 text-[10px] text-muted-var flex flex-wrap items-center justify-between gap-2">
+            <span>Foto ref.: ${media.credit}</span>
+            <a href="${media.sourceUrl}" target="_blank" rel="noopener noreferrer" class="text-wind hover:underline">Fuente oficial ↗</a>
+          </div>
+        </div>
       </div>
-      <div class="flex flex-wrap gap-1.5">
-        ${t.certifications.map((c) => `<span class="text-[11px] font-mono-tech px-2 py-0.5 rounded bg-wind-dim text-wind">${c}</span>`).join('')}
-      </div>
-    </div>
-    <p class="text-xs text-secondary-var mt-2 leading-relaxed">${t.summary}</p>
-    <p class="text-xs text-primary-var mt-2 didactic-note leading-relaxed"><strong>Clave física:</strong> ${t.physicsHighlight}</p>
-  `;
+    `;
+    wireImageFallbacks(metaEl, getTurbineById, (turb, src) => lightbox?.open(turb, src));
+  }
 }
 
 function updateAll(withPulse = false) {
@@ -519,7 +613,8 @@ function updateAll(withPulse = false) {
     $('comparatorVerdict'),
     state.compareIds,
     state.site,
-    state.compareEqualHeight
+    state.compareEqualHeight,
+    (turb, src) => lightbox?.open(turb, src)
   );
   charts?.renderComparison($('compareChart'), cmpSims, state.compareChartMode);
 }
@@ -591,6 +686,15 @@ function bindEvents() {
       state.techFilter = btn.getAttribute('data-tech-filter');
       document.querySelectorAll('[data-tech-filter]').forEach((b) => b.classList.toggle('active', b === btn));
       renderTechFamilies();
+    });
+  });
+
+  // Filtros de la Galería Fotográfica Real (22 modelos)
+  document.querySelectorAll('[data-gallery-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.galleryFilter = btn.getAttribute('data-gallery-filter');
+      document.querySelectorAll('[data-gallery-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderModelsGallery();
     });
   });
 
@@ -719,6 +823,7 @@ function init() {
   document.body.setAttribute('data-mode', state.mode);
 
   effects = new PageEffects();
+  lightbox = new PhotoLightbox();
   state.fxEnabled = effects.enabled;
   $('fxToggleBtn')?.classList.toggle('active', state.fxEnabled);
   $('mobileFxBtn')?.classList.toggle('active', state.fxEnabled);
@@ -741,6 +846,7 @@ function init() {
 
   configureHubSliderForTurbine(getTurbineById(state.activeTurbineId));
   renderTechFamilies();
+  renderModelsGallery();
   renderSitePresets();
   renderFieldCases();
   renderCertifications();
