@@ -5,6 +5,13 @@
 
 :root,
 [data-theme="dark"] {
+  --hover-dur: 300ms;
+  --hover-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --airfoil-card: 3px 28px 3px 28px;
+  --airfoil-card-hover: 3px 34px 3px 34px;
+  --airfoil-inset: 2px 14px 2px 14px;
+  --airfoil-control: 3px 12px 3px 12px;
+
   --bg-canvas: #070b12;
   --bg-surface: rgba(13, 20, 32, 0.88);
   --bg-elevated: rgba(19, 29, 46, 0.92);
@@ -191,16 +198,18 @@ header, main, footer {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--border-hairline);
+  border-radius: var(--airfoil-card) !important;
   box-shadow: var(--shadow-card);
   transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.25s ease,
-    box-shadow 0.28s ease,
-    background-color 0.25s ease;
+    transform var(--hover-dur) var(--hover-ease),
+    border-color var(--hover-dur) var(--hover-ease),
+    border-radius var(--hover-dur) var(--hover-ease),
+    box-shadow var(--hover-dur) var(--hover-ease),
+    background-color var(--hover-dur) var(--hover-ease);
   overflow: hidden;
 }
 
-/* Spotlight dinámico que sigue al cursor (--mx, --my) */
+/* Spotlight dinámico que sigue al cursor (--mx, --my) con aparición gradual 300ms */
 .surface-card::before {
   content: '';
   position: absolute;
@@ -208,12 +217,32 @@ header, main, footer {
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(
-    340px circle at var(--mx, 50%) var(--my, 50%),
+    360px circle at var(--mx, 50%) var(--my, 50%),
     var(--spotlight-color),
     transparent 65%
   );
-  transition: opacity 0.3s ease;
+  transition: opacity var(--hover-dur) var(--hover-ease);
   z-index: 0;
+}
+
+/* Acento sutil en el borde de ataque afilado (vértice superior izquierdo 3px) */
+.surface-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  border-top: 1.5px solid var(--accent-wind);
+  border-left: 1.5px solid var(--accent-wind);
+  border-top-left-radius: 3px;
+  opacity: 0.28;
+  pointer-events: none;
+  transition:
+    width var(--hover-dur) var(--hover-ease),
+    height var(--hover-dur) var(--hover-ease),
+    opacity var(--hover-dur) var(--hover-ease);
+  z-index: 2;
 }
 
 .surface-card > * {
@@ -225,8 +254,15 @@ header, main, footer {
   opacity: 1;
 }
 
+.surface-card:hover::after {
+  width: 34px;
+  height: 34px;
+  opacity: 0.9;
+}
+
 .card-interactive:hover {
   transform: translateY(-4px);
+  border-radius: var(--airfoil-card-hover) !important;
   border-color: var(--accent-wind);
   box-shadow: var(--shadow-card-hover);
 }
@@ -234,12 +270,17 @@ header, main, footer {
 .surface-elevated {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-hairline);
+  border-radius: var(--airfoil-control);
 }
 
 .surface-inset {
   background-color: var(--bg-inset);
   border: 1px solid var(--border-hairline);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  border-radius: var(--airfoil-inset) !important;
+  transition:
+    border-color var(--hover-dur) var(--hover-ease),
+    background-color var(--hover-dur) var(--hover-ease),
+    transform var(--hover-dur) var(--hover-ease);
 }
 
 .surface-card:hover .surface-inset {
@@ -256,7 +297,7 @@ header, main, footer {
 .nav-link {
   position: relative;
   padding: 0.25rem 0;
-  transition: color 0.2s ease;
+  transition: color var(--hover-dur) var(--hover-ease);
 }
 
 .nav-link::after {
@@ -269,7 +310,7 @@ header, main, footer {
   background: linear-gradient(90deg, var(--accent-wind), var(--accent-energy));
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--hover-dur) var(--hover-ease);
   border-radius: 99px;
 }
 
@@ -302,14 +343,19 @@ header, main, footer {
 .bg-warn-dim { background-color: var(--accent-warn-dim); }
 .bg-loss-dim { background-color: var(--accent-loss-dim); }
 
-/* Botón CTA Principal con Glow y Barrido Luminoso */
+/* Botón CTA Principal con geometría Airfoil, Glow y Hover gradual 300ms */
 .btn-glow {
   position: relative;
   overflow: hidden;
+  border-radius: 3px 16px 3px 16px !important;
   background: linear-gradient(135deg, #22d3ee, #10b981);
   color: #041018;
   box-shadow: 0 8px 24px -6px var(--accent-wind-glow);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, filter 0.2s ease;
+  transition:
+    transform var(--hover-dur) var(--hover-ease),
+    box-shadow var(--hover-dur) var(--hover-ease),
+    filter var(--hover-dur) var(--hover-ease),
+    border-radius var(--hover-dur) var(--hover-ease);
 }
 
 .btn-glow::after {
@@ -321,11 +367,12 @@ header, main, footer {
   height: 100%;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
   transform: skewX(-22deg);
-  transition: left 0.6s ease;
+  transition: left 0.55s ease;
 }
 
 .btn-glow:hover {
   transform: translateY(-2px);
+  border-radius: 3px 20px 3px 20px !important;
   box-shadow: 0 14px 32px -6px rgba(34, 211, 238, 0.45), 0 0 18px rgba(16, 185, 129, 0.35);
   filter: brightness(1.06);
 }
@@ -334,12 +381,18 @@ header, main, footer {
   left: 145%;
 }
 
-/* Botones de navegación, pestañas y presets con hover glow */
+/* Botones de navegación, pestañas y presets con eco Airfoil y hover 300ms */
 .pill-tab {
   background-color: transparent;
   color: var(--text-secondary);
   border: 1px solid var(--border-hairline);
-  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: var(--airfoil-control) !important;
+  transition:
+    color var(--hover-dur) var(--hover-ease),
+    border-color var(--hover-dur) var(--hover-ease),
+    background-color var(--hover-dur) var(--hover-ease),
+    transform var(--hover-dur) var(--hover-ease),
+    box-shadow var(--hover-dur) var(--hover-ease);
 }
 
 .pill-tab:hover {
@@ -362,7 +415,13 @@ header, main, footer {
   background-color: var(--bg-elevated);
   color: var(--text-secondary);
   border: 1px solid var(--border-hairline);
-  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: var(--airfoil-control) !important;
+  transition:
+    color var(--hover-dur) var(--hover-ease),
+    border-color var(--hover-dur) var(--hover-ease),
+    background-color var(--hover-dur) var(--hover-ease),
+    transform var(--hover-dur) var(--hover-ease),
+    box-shadow var(--hover-dur) var(--hover-ease);
 }
 
 .preset-btn:hover {
@@ -380,7 +439,7 @@ header, main, footer {
   box-shadow: 0 0 16px -4px var(--accent-energy-glow);
 }
 
-/* Sliders de laboratorio de precisión con glow al interactuar */
+/* Sliders de laboratorio de precisión con glow gradual 300ms */
 input[type="range"].lab-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -390,7 +449,7 @@ input[type="range"].lab-slider {
   background: var(--bg-subtle);
   outline: none;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--hover-dur) var(--hover-ease);
 }
 
 input[type="range"].lab-slider:hover {
@@ -407,7 +466,9 @@ input[type="range"].lab-slider::-webkit-slider-thumb {
   border: 2px solid var(--bg-canvas);
   box-shadow: 0 0 0 0 var(--accent-wind-glow), 0 2px 8px rgba(0, 0, 0, 0.4);
   cursor: pointer;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+  transition:
+    transform var(--hover-dur) var(--hover-ease),
+    box-shadow var(--hover-dur) var(--hover-ease);
 }
 
 input[type="range"].lab-slider::-webkit-slider-thumb:hover,
@@ -424,7 +485,9 @@ input[type="range"].lab-slider::-moz-range-thumb {
   border: 2px solid var(--bg-canvas);
   box-shadow: 0 0 10px var(--accent-wind-glow);
   cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.2s ease;
+  transition:
+    transform var(--hover-dur) var(--hover-ease),
+    box-shadow var(--hover-dur) var(--hover-ease);
 }
 
 /* Selectores nativos estilizados */
@@ -432,11 +495,13 @@ select.lab-select {
   background-color: var(--bg-elevated);
   color: var(--text-primary);
   border: 1px solid var(--border-hairline);
-  border-radius: 0.625rem;
+  border-radius: var(--airfoil-control);
   padding: 0.55rem 0.85rem;
   font-size: 0.875rem;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color var(--hover-dur) var(--hover-ease),
+    box-shadow var(--hover-dur) var(--hover-ease);
 }
 
 select.lab-select:hover {
@@ -467,19 +532,22 @@ body[data-mode="audit"] .audit-only {
   background-color: var(--bg-inset);
   border: 1px solid var(--border-hairline);
   border-left: 3px solid var(--accent-energy);
-  border-radius: 0.625rem;
+  border-radius: var(--airfoil-inset);
   padding: 0.9rem 1rem;
   box-shadow: inset 0 0 18px -12px var(--accent-energy-glow);
 }
 
-/* Viewport del túnel de viento con aura sutil */
+/* Viewport del túnel de viento con contorno Airfoil y aura gradual 300ms */
 .tunnel-viewport {
   background-color: var(--tunnel-bg);
   border: 1px solid var(--border-strong);
+  border-radius: 3px 22px 3px 22px !important;
   position: relative;
   overflow: hidden;
   box-shadow: inset 0 0 40px rgba(34, 211, 238, 0.08), 0 12px 30px -12px rgba(2, 6, 23, 0.7);
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    border-color var(--hover-dur) var(--hover-ease),
+    box-shadow var(--hover-dur) var(--hover-ease);
 }
 
 .tunnel-viewport:hover {
@@ -491,8 +559,9 @@ body[data-mode="audit"] .audit-only {
   background: rgba(7, 11, 18, 0.78);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 2px 8px 2px 8px !important;
   color: #e2e8f0;
-  transition: border-color 0.2s ease;
+  transition: border-color var(--hover-dur) var(--hover-ease);
 }
 
 /* Tablas técnicas con hover suave */
@@ -512,11 +581,13 @@ body[data-mode="audit"] .audit-only {
   padding: 0.8rem 0.9rem;
   font-size: 0.875rem;
   vertical-align: middle;
-  transition: background-color 0.18s ease;
+  transition: background-color var(--hover-dur) var(--hover-ease);
 }
 
 .tech-table tbody tr {
-  transition: background-color 0.2s ease, transform 0.2s ease;
+  transition:
+    background-color var(--hover-dur) var(--hover-ease),
+    transform var(--hover-dur) var(--hover-ease);
 }
 
 .tech-table tbody tr:hover {
@@ -647,15 +718,22 @@ body.fx-reduced [data-reveal] {
   background: var(--accent-wind);
 }
 
-/* Marcos fotográficos reales con zoom suave y Lightbox */
+/* Marcos fotográficos reales con contorno Airfoil y zoom gradual 300ms */
 .photo-frame {
   background-color: var(--bg-inset);
   border: 1px solid var(--border-hairline);
+  border-radius: var(--airfoil-inset);
   position: relative;
 }
 
+#modelsGalleryGrid .photo-frame {
+  border-radius: 0 !important;
+}
+
 .photo-frame .turbine-photo {
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+  transition:
+    transform var(--hover-dur) var(--hover-ease),
+    filter var(--hover-dur) var(--hover-ease);
 }
 
 .photo-frame:hover .turbine-photo {
