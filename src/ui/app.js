@@ -20,6 +20,8 @@ const state = {
   theme: 'dark',
   mode: 'didactic', // 'didactic' | 'audit'
   fxEnabled: true,
+  activeWorkspace: 'explore', // 'explore' | 'simulate' | 'compare' | 'field'
+  activeSimSubtab: 'sim',    // 'sim' | 'workshop' | 'audit'
   activeTurbineId: 'bergey15',
   tunnelMode: 'hawt',
   techFilter: 'all',
@@ -224,6 +226,8 @@ function renderModelsGallery() {
   container.querySelectorAll('[data-sim-model]').forEach((btn) => {
     btn.addEventListener('click', () => {
       selectTurbine(btn.getAttribute('data-sim-model'), true);
+      setWorkspace('simulate');
+      setSimSubtab('sim');
       $('simulatorSection')?.scrollIntoView({ behavior: 'smooth' });
     });
   });
@@ -342,6 +346,8 @@ function renderFieldCases() {
       }
       selectTurbine(cfg.model, false, cfg.hub);
       renderSitePresets();
+      setWorkspace('simulate');
+      setSimSubtab('sim');
       $('simulatorSection')?.scrollIntoView({ behavior: 'smooth' });
     });
   });
@@ -813,6 +819,63 @@ function bindEvents() {
       renderFieldCases();
     });
   });
+  document.querySelectorAll('[data-ws-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setWorkspace(btn.getAttribute('data-ws-tab'));
+    });
+  });
+
+  document.querySelectorAll('[data-sim-subtab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setSimSubtab(btn.getAttribute('data-sim-subtab'));
+    });
+  });
+}
+
+function setWorkspace(wsId) {
+  state.activeWorkspace = wsId;
+  document.querySelectorAll('[data-workspace]').forEach((el) => {
+    const isMatch = el.getAttribute('data-workspace') === wsId;
+    el.classList.toggle('hidden', !isMatch);
+    if (isMatch) {
+      el.querySelectorAll('[data-reveal]').forEach((r) => r.classList.add('is-revealed'));
+    }
+  });
+  document.querySelectorAll('[data-ws-tab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-ws-tab') === wsId);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (wsId === 'simulate') {
+    setSimSubtab(state.activeSimSubtab);
+  }
+  if (wsId === 'compare') {
+    updateAll(false);
+  }
+}
+
+function setSimSubtab(subId) {
+  state.activeSimSubtab = subId;
+  const map = {
+    sim: $('simulatorSection'),
+    workshop: $('workshopSection'),
+    audit: $('auditSection')
+  };
+  Object.entries(map).forEach(([k, el]) => {
+    if (!el) return;
+    const show = k === subId;
+    el.classList.toggle('hidden', !show);
+    if (show) {
+      el.querySelectorAll('[data-reveal]').forEach((r) => r.classList.add('is-revealed'));
+    }
+  });
+  document.querySelectorAll('[data-sim-subtab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-sim-subtab') === subId);
+  });
+  if (subId === 'workshop') {
+    workshop?.refreshTheme();
+  } else if (subId === 'sim') {
+    updateAll(false);
+  }
 }
 
 function setGlobalMode(mode) {
@@ -859,6 +922,8 @@ function init() {
   syncControlsFromState();
   bindEvents();
   setTunnelMode(state.tunnelMode);
+  setSimSubtab(state.activeSimSubtab);
+  setWorkspace(state.activeWorkspace);
   updateAll(false);
   hasInitialized = true;
 }
