@@ -414,9 +414,10 @@ export function simulateCustomDesign(design) {
     }
   }
 
-  // Velocidad de arranque (cut-in) física basada en par de arranque (mayor solidez y más palas bajan el cut-in)
+  // Velocidad de arranque (cut-in) física basada en par de arranque (mayor solidez y más palas bajan el cut-in; hélice mejora autoarranque)
   const bladeTorqueBoost = Math.min(1.4, (blades * (design.solidityMult || 1)) / 3);
-  const cutInBase = architecture === 'archimedes' ? 2.0 : architecture === 'savonius' ? 2.1 : architecture === 'vawt' ? 3.9 : 2.9;
+  const helicalFrac = architecture === 'vawt' ? Math.min(1, (design.helicalTwistDeg || 0) / 120) : 0;
+  const cutInBase = architecture === 'archimedes' ? 2.0 : architecture === 'savonius' ? 2.1 : architecture === 'vawt' ? (3.95 - 0.45 * helicalFrac) : 2.9;
   const cutInMs = Math.max(1.8, Math.min(5.2, cutInBase / Math.pow(bladeTorqueBoost, 0.25)));
   const cutOutMs = architecture === 'savonius' ? 32 : 25;
 
@@ -484,11 +485,12 @@ export function simulateCustomDesign(design) {
   const specificPowerWm2 = (ratedPowerKW * 1000) / Math.max(0.1, sweptAreaM2);
   const baseMomentKNm = maxThrustKN * hubHeightM;
 
-  // Ruido aerodinámico estimado a 10 m de la base (ley acústica de borde de salida ~ v_tip^5)
+  // Ruido aerodinámico estimado a 10 m de la base (ley acústica de borde de salida ~ v_tip^5; la hélice suaviza pulsaciones)
   const tipRef = Math.max(8, instantAtHub.tipSpeedMs);
+  const helicalNoiseDrop = architecture === 'vawt' ? 3.5 * Math.min(1, (design.helicalTwistDeg || 0) / 120) : 0;
   const noiseDb = architecture === 'savonius'
     ? Math.max(26, 24 + 14 * Math.log10(tipRef / 5))
-    : Math.max(28, 34 + 38 * Math.log10(tipRef / 38) + 4 * Math.log10(Math.max(1, rotorDiameterM / 3)));
+    : Math.max(27, 34 + 38 * Math.log10(tipRef / 38) + 4 * Math.log10(Math.max(1, rotorDiameterM / 3)) - helicalNoiseDrop);
 
   // Diagnósticos de ingeniería en tiempo real
   const alerts = [];
