@@ -506,13 +506,7 @@
                 <label for="wsProfileSelect" class="block text-[11px] text-secondary-var mb-1">Perfil aerodinámico de pala</label>
                 <select id="wsProfileSelect" class="lab-select w-full text-xs"></select>
                 <p id="wsProfileNote" class="text-[11px] text-muted-var mt-1 leading-snug"></p>
-                <figure class="mt-2.5 rounded-xl overflow-hidden border border-[var(--border-hairline)] surface-inset">
-                  <img src="assets/img/airfoil-diagram.jpg" alt="Diagrama aerodinámico de perfil de pala: sustentación, arrastre y ángulo de ataque" class="w-full h-28 object-cover block" loading="lazy" />
-                  <figcaption class="px-2.5 py-1 text-[10px] font-mono-tech text-muted-var flex items-center justify-between">
-                    <span>Sustentación (L) vs. Arrastre (D)</span>
-                    <span class="text-energy">α · Cuerda</span>
-                  </figcaption>
-                </figure>
+                <div id="wsAirfoilGallery" class="mt-2.5 grid grid-cols-2 gap-2" aria-label="Galería visual de perfiles alares"></div>
               </div>
             </div>
 

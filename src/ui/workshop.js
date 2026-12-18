@@ -275,6 +275,75 @@ export class WorkshopController {
     setTxt('wsTempVal', `${Math.round(d.tempC)} °C`);
     setTxt('wsTiVal', `${Math.round(d.turbulenceTI)} %`);
     setTxt('wsProfileNote', prof.note);
+    this.renderAirfoilGallery();
+  }
+
+  buildAirfoilSvg(prof) {
+    const w = 120;
+    const h = 38;
+    const chord = 104;
+    const ox = 8;
+    const oy = 21;
+    const tFrac = prof.thicknessPct / 100;
+    const mFrac = prof.camberPct / 100;
+    const N = 22;
+    const top = [];
+    const bot = [];
+    for (let i = 0; i <= N; i++) {
+      const x = i / N;
+      const yt = 5 * tFrac * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x * x * x - 0.1015 * Math.pow(x, 4));
+      const yc = mFrac * 4 * x * (1 - x);
+      const px = ox + x * chord;
+      top.push(`${px.toFixed(1)},${(oy - (yc + yt) * chord).toFixed(1)}`);
+      bot.push(`${px.toFixed(1)},${(oy - (yc - yt) * chord).toFixed(1)}`);
+    }
+    const d = `M ${top.join(' L ')} L ${bot.reverse().join(' L ')} Z`;
+    return `
+      <svg viewBox="0 0 ${w} ${h}" class="w-full h-9 block" aria-hidden="true">
+        <line x1="${ox}" y1="${oy}" x2="${ox + chord}" y2="${oy}" stroke="currentColor" stroke-opacity="0.22" stroke-dasharray="2 2" stroke-width="0.8"/>
+        <path d="${d}" fill="var(--accent-wind)" fill-opacity="0.24" stroke="var(--accent-energy)" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>`;
+  }
+
+  renderAirfoilGallery() {
+    const container = $('wsAirfoilGallery');
+    if (!container) return;
+    container.innerHTML = BLADE_PROFILES.map((p) => {
+      const active = p.id === this.design.profileId;
+      const shortName = p.name.split('(')[0].trim();
+      return `
+        <button
+          type="button"
+          data-ws-profile-card="${p.id}"
+          class="text-left rounded-xl p-2 border transition-all cursor-pointer ${
+            active
+              ? 'border-[var(--accent-energy)] bg-[rgba(253,225,26,0.08)]'
+              : 'border-[var(--border-hairline)] surface-inset hover:border-[var(--accent-wind)]'
+          }"
+        >
+          <div class="flex items-center justify-between gap-1 mb-0.5">
+            <span class="font-mono-tech text-[10px] font-bold ${active ? 'text-energy' : 'text-primary-var'} truncate">${shortName}</span>
+            <span class="font-mono-tech text-[9px] text-muted-var shrink-0">t ${p.thicknessPct}%</span>
+          </div>
+          ${this.buildAirfoilSvg(p)}
+          <div class="flex items-center justify-between text-[9px] font-mono-tech text-muted-var mt-0.5">
+            <span>Curv ${p.camberPct}%</span>
+            <span>CLmax ${p.clMax.toFixed(2)}</span>
+          </div>
+        </button>`;
+    }).join('');
+
+    container.querySelectorAll('[data-ws-profile-card]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-ws-profile-card');
+        if (!id) return;
+        this.design.profileId = id;
+        this.design.label = this.buildAutoLabel();
+        if ($('wsProfileSelect')) $('wsProfileSelect').value = id;
+        this.updateLabels();
+        this.scheduleCalc();
+      });
+    });
   }
 
   scheduleCalc() {
