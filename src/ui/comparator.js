@@ -1,5 +1,5 @@
 /**
- * Módulo Comparador Cara a Cara de Modelos Reales (22 modelos) — AERO·LAB
+ * Módulo Comparador Cara a Cara de Modelos Reales (23 modelos) — AERO·LAB
  * Corrige el contagio de altura de torre usando por defecto la altura realista de cada modelo.
  */
 

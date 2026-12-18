@@ -1,5 +1,5 @@
 /**
- * Galería Fotográfica Real de Referencia (22 Modelos Verificados) + Lightbox + Fallback Técnico SVG.
+ * Galería Fotográfica Real de Referencia (23 Modelos Verificados) + Lightbox + Fallback Técnico SVG.
  * Todas las imágenes se cargan con referrerpolicy="no-referrer" y doble fallback automático.
  */
 
@@ -135,6 +135,12 @@ export const TURBINE_MEDIA = {
     fallbackUrl: 'https://data.wind-turbine-models.com/fotos/1080/turbine-vestas_v236-15.0-R2ewtpmNC8P.jpg',
     credit: 'MingYang MySE 18.X-20MW · Instalación récord en Hainan (2024)',
     sourceUrl: 'https://www.windtech-international.com/product-news/mingyangs-myse18-x-20mw-offshore-wind-turbine-successfully-installed'
+  },
+  liam_f1: {
+    imageUrl: 'https://www.thearchimedes.com/wp-content/uploads/2020/03/Liam-F1-Urban-Wind-Turbine.jpg',
+    fallbackUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Archimedes_wind_turbine.jpg/640px-Archimedes_wind_turbine.jpg',
+    credit: 'The Archimedes Liam F1 UWT · Espiral cónica urbana (Países Bajos)',
+    sourceUrl: 'https://www.thearchimedes.com/'
   }
 };
 

@@ -7,7 +7,6 @@ export class PageEffects {
     this.canvas = document.getElementById('ambientWindCanvas');
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
     this.scrollBar = document.getElementById('scrollProgressBar');
-    this.brandRotor = document.getElementById('brandRotorSvg');
 
     this.enabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.windSpeedMs = 5.4;
@@ -24,7 +23,7 @@ export class PageEffects {
 
     this._initRevealObserver();
     this._initSpotlightGlows();
-    this._initScrollProgressAndSpy();
+    this._initScrollProgress();
     this._initAmbientParticles();
   }
 
@@ -45,10 +44,6 @@ export class PageEffects {
 
   setWindSpeed(vMs) {
     this.windSpeedMs = Math.max(1.5, Math.min(18, vMs));
-    if (this.brandRotor) {
-      const dur = Math.max(1.4, Math.min(12, 16 / Math.max(1.2, this.windSpeedMs)));
-      this.brandRotor.style.setProperty('--rotor-spin-duration', `${dur.toFixed(2)}s`);
-    }
   }
 
   /* ========================================================================
@@ -105,32 +100,15 @@ export class PageEffects {
   }
 
   /* ========================================================================
-     3. Barra de progreso superior + Scroll Spy en navegación
+     3. Barra de progreso superior
      ======================================================================== */
-  _initScrollProgressAndSpy() {
-    const navLinks = [...document.querySelectorAll('header nav a[href^="#"]')];
-    const sections = navLinks
-      .map((a) => document.querySelector(a.getAttribute('href')))
-      .filter(Boolean);
-
+  _initScrollProgress() {
     const onScroll = () => {
+      if (!this.scrollBar) return;
       const scrollTop = window.scrollY || document.documentElement.scrollTop;
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const pct = Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100));
-      if (this.scrollBar) {
-        this.scrollBar.style.width = `${pct.toFixed(2)}%`;
-      }
-
-      // Scroll-spy para resaltar sección activa
-      let activeId = '';
-      for (const sec of sections) {
-        const top = sec.getBoundingClientRect().top;
-        if (top <= 160) activeId = sec.id;
-      }
-      navLinks.forEach((a) => {
-        const isActive = a.getAttribute('href') === `#${activeId}`;
-        a.classList.toggle('nav-link-active', isActive);
-      });
+      this.scrollBar.style.width = `${pct.toFixed(2)}%`;
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });

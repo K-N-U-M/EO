@@ -1,5 +1,5 @@
 /**
- * Catálogo expandido y verificado de tecnologías y 22 modelos eólicos reales (0,1 kW → 20 MW).
+ * Catálogo expandido y verificado de tecnologías y 23 modelos eólicos reales (0,1 kW → 20 MW).
  * Fuentes: IEC 61400-2:2013, ICC-SWCC, MCS 006, DOE/PNNL DWMR, fichas técnicas de fabricantes
  * (Bornay, Enair, Ryse, SD Wind Energy, Britwind, Bergey, Eocycle, Northern Power, Quietrevolution,
  * Windside, Flower Turbines, Vortex Bladeless, Kyushu Univ. WindLens, Aeromine, SkySails,
@@ -222,7 +222,7 @@ export const TECH_FAMILIES = [
 ];
 
 /**
- * 22 modelos reales verificados (incluye límites de altura realistas por modelo).
+ * 23 modelos reales verificados (incluye límites de altura realistas por modelo).
  */
 export const TURBINES = [
   // ===================== PICOEÓLICA (< 1 kW) =====================

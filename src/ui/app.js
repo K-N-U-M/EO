@@ -1,6 +1,6 @@
 /**
  * Orquestador Principal de AERO·LAB // Observatorio Eólico de Precisión
- * 9 familias tecnológicas · 22 modelos reales verificados · 7 regímenes en túnel 2D
+ * 9 familias tecnológicas · 23 modelos reales verificados · 7 regímenes en túnel 2D
  */
 
 import { TECH_FAMILIES, TURBINES, getTurbineById } from '../data/turbines.js';
@@ -699,7 +699,7 @@ function bindEvents() {
     });
   });
 
-  // Filtros de la Galería Fotográfica Real (22 modelos)
+  // Filtros de la Galería Fotográfica Real (23 modelos)
   document.querySelectorAll('[data-gallery-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.galleryFilter = btn.getAttribute('data-gallery-filter');
@@ -838,7 +838,7 @@ function setWorkspace(wsId) {
     const isMatch = el.getAttribute('data-workspace') === wsId;
     el.classList.toggle('hidden', !isMatch);
     if (isMatch) {
-      el.querySelectorAll('[data-reveal]').forEach((r) => r.classList.add('is-revealed'));
+      el.querySelectorAll('[data-reveal]').forEach((r) => r.classList.add('is-visible'));
     }
   });
   document.querySelectorAll('[data-ws-tab]').forEach((btn) => {
@@ -865,7 +865,7 @@ function setSimSubtab(subId) {
     const show = k === subId;
     el.classList.toggle('hidden', !show);
     if (show) {
-      el.querySelectorAll('[data-reveal]').forEach((r) => r.classList.add('is-revealed'));
+      el.querySelectorAll('[data-reveal]').forEach((r) => r.classList.add('is-visible'));
     }
   });
   document.querySelectorAll('[data-sim-subtab]').forEach((btn) => {

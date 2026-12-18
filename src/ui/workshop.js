@@ -276,6 +276,8 @@ export class WorkshopController {
     setTxt('wsOverlapVal', fmtDec(d.savoniusOverlap ?? 0.20, 2));
     $('wsHelicalGroup')?.classList.toggle('hidden', d.architecture !== 'vawt');
     $('wsOverlapGroup')?.classList.toggle('hidden', d.architecture !== 'savonius');
+    $('wsAirfoilGroup')?.classList.toggle('hidden', d.architecture === 'savonius');
+    $('wsPitchGroup')?.classList.toggle('hidden', d.architecture === 'savonius');
     setTxt('wsHubVal', `${Math.round(d.hubHeightM)} m`);
     setTxt('wsRatedVal', `${fmtDec(d.ratedPowerKW, 1)} kW`);
     setTxt('wsTipSpeedVal', `${Math.round(d.vTipMaxMs)} m/s`);
@@ -782,17 +784,19 @@ export class WorkshopController {
       const dt = this.lastFrameTs ? Math.min(0.05, (ts - this.lastFrameTs) / 1000) : 0.016;
       this.lastFrameTs = ts;
 
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width > 10 && rect.height > 10) {
-        if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
-          canvas.width = Math.round(rect.width * dpr);
-          canvas.height = Math.round(rect.height * dpr);
+      if (document.visibilityState === 'visible' && canvas.offsetParent !== null) {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 10 && rect.height > 10) {
+          if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+          }
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          this.renderRotorScene(ctx, rect.width, rect.height, dt);
+          ctx.restore();
         }
-        ctx.save();
-        ctx.scale(dpr, dpr);
-        this.renderRotorScene(ctx, rect.width, rect.height, dt);
-        ctx.restore();
       }
       this.rafId = requestAnimationFrame(draw);
     };
