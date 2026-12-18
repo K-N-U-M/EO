@@ -176,13 +176,15 @@ function solveAtTSR(design, lambda, vWind, rho) {
   const nu = 1.48e-5 * (CONSTANTS.RHO0 / Math.max(0.5, rho)); // viscosidad cinemática m²/s
 
   if (architecture === 'savonius') {
-    // Arrastre diferencial: pico en λ ≈ 0,85–0,95, Cp acotado ≤ 0,21
+    // Arrastre diferencial: pico en λ ≈ 0,85–0,95, Cp acotado ≤ 0,21; óptimo con solapamiento e/d ≈ 0,20
     const surf = SURFACE_CONDITIONS[surfaceCondition] || SURFACE_CONDITIONS.clean;
+    const overlap = Number.isFinite(design.savoniusOverlap) ? design.savoniusOverlap : 0.20;
+    const overlapFactor = Math.max(0.68, 1 - 2.2 * Math.pow(overlap - 0.20, 2));
     const bladeFactor = 0.92 + 0.08 * Math.min(4, blades) / 3 - 0.04 * Math.max(0, blades - 4);
     const lamOpt = 0.88;
     const x = lambda / lamOpt;
     const cpRaw = x > 0 && x < 2.15
-      ? 0.205 * bladeFactor * Math.max(0, x * (2 - x)) * (1 / Math.sqrt(surf.cdMult))
+      ? 0.208 * bladeFactor * overlapFactor * Math.max(0, x * (2 - x)) * (1 / Math.sqrt(surf.cdMult))
       : 0;
     const ct = Math.min(1.25, 0.72 + 0.25 * Math.min(1.5, lambda));
     const reAvg = (vWind * (rotorDiameterM * 0.45)) / nu;
@@ -224,8 +226,10 @@ function solveAtTSR(design, lambda, vWind, rho) {
 
     // CQ = (B*c / (2*R)) * promedio_azimutal((W/V)^2 * Ct) = (sigmaVawt / 2) * (cqSum / nAz)
     const cqGross = (sigmaVawt / 2) * (cqSum / nAz);
-    // Pérdidas por brazos soporte, puntas 3D y turbulencia de estela interna en VAWT
-    const tipAnd3dFactor = 0.78;
+    // Pérdidas por brazos soporte, puntas 3D y factor de barrido helicoidal (Gorlov)
+    const twistRad = ((design.helicalTwistDeg || 0) * Math.PI) / 180;
+    const sweepCos = Math.cos(Math.min(0.65, twistRad * 0.22));
+    const tipAnd3dFactor = 0.78 * sweepCos;
     const armDragLoss = 0.008 * Math.pow(lambda, 2.1) * (blades / 3);
     const cp = Math.max(0, Math.min(0.42, cqGross * lambda * tipAnd3dFactor - armDragLoss));
     const ct = Math.min(1.1, 4 * aUp * (1 - aUp) + 0.14);

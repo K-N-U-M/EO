@@ -543,6 +543,22 @@
                 <input id="wsPitchSlider" type="range" min="-4" max="12" step="0.5" value="0" class="lab-slider w-full" />
               </div>
 
+              <div id="wsHelicalGroup" class="hidden">
+                <div class="flex justify-between text-xs mb-1">
+                  <label for="wsHelicalSlider" class="text-secondary-var">Torsión helicoidal VAWT (Gorlov)</label>
+                  <span id="wsHelicalVal" class="font-mono-tech text-energy font-semibold">60°</span>
+                </div>
+                <input id="wsHelicalSlider" type="range" min="0" max="180" step="15" value="60" class="lab-slider w-full" />
+              </div>
+
+              <div id="wsOverlapGroup" class="hidden">
+                <div class="flex justify-between text-xs mb-1">
+                  <label for="wsOverlapSlider" class="text-secondary-var">Solapamiento de cazos Savonius (e/d)</label>
+                  <span id="wsOverlapVal" class="font-mono-tech text-energy font-semibold">0,20</span>
+                </div>
+                <input id="wsOverlapSlider" type="range" min="0.05" max="0.35" step="0.05" value="0.20" class="lab-slider w-full" />
+              </div>
+
               <div>
                 <label for="wsSurfaceSelect" class="block text-[11px] text-secondary-var mb-1">Estado superficial de la pala</label>
                 <select id="wsSurfaceSelect" class="lab-select w-full text-xs"></select>

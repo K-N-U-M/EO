@@ -25,6 +25,8 @@ const DEFAULT_DESIGN = {
   rotorHeightRatio: 1.4,
   solidityMult: 1.0,
   pitchDeg: 0.0,
+  helicalTwistDeg: 60,
+  savoniusOverlap: 0.20,
   surfaceCondition: 'clean',
   hubHeightM: 18,
   ratedPowerKW: 5.0,
@@ -240,6 +242,8 @@ export class WorkshopController {
     setVal('wsDiameterSlider', d.rotorDiameterM);
     setVal('wsSoliditySlider', d.solidityMult);
     setVal('wsPitchSlider', d.pitchDeg);
+    setVal('wsHelicalSlider', d.helicalTwistDeg ?? 60);
+    setVal('wsOverlapSlider', d.savoniusOverlap ?? 0.20);
     setVal('wsSurfaceSelect', d.surfaceCondition);
     setVal('wsHubSlider', d.hubHeightM);
     setVal('wsRatedSlider', d.ratedPowerKW);
@@ -265,6 +269,10 @@ export class WorkshopController {
     setTxt('wsDiameterVal', `${fmtDec(d.rotorDiameterM, 1)} m`);
     setTxt('wsSolidityVal', `${fmtDec(d.solidityMult, 2)}×`);
     setTxt('wsPitchVal', `${d.pitchDeg >= 0 ? '+' : ''}${fmtDec(d.pitchDeg, 1)}°`);
+    setTxt('wsHelicalVal', `${Math.round(d.helicalTwistDeg ?? 60)}°`);
+    setTxt('wsOverlapVal', fmtDec(d.savoniusOverlap ?? 0.20, 2));
+    $('wsHelicalGroup')?.classList.toggle('hidden', d.architecture !== 'vawt');
+    $('wsOverlapGroup')?.classList.toggle('hidden', d.architecture !== 'savonius');
     setTxt('wsHubVal', `${Math.round(d.hubHeightM)} m`);
     setTxt('wsRatedVal', `${fmtDec(d.ratedPowerKW, 1)} kW`);
     setTxt('wsTipSpeedVal', `${Math.round(d.vTipMaxMs)} m/s`);
@@ -432,6 +440,8 @@ export class WorkshopController {
     bindNumSlider('wsDiameterSlider', 'rotorDiameterM', false);
     bindNumSlider('wsSoliditySlider', 'solidityMult', false);
     bindNumSlider('wsPitchSlider', 'pitchDeg', false);
+    bindNumSlider('wsHelicalSlider', 'helicalTwistDeg', true);
+    bindNumSlider('wsOverlapSlider', 'savoniusOverlap', false);
     bindNumSlider('wsHubSlider', 'hubHeightM', true);
     bindNumSlider('wsRatedSlider', 'ratedPowerKW', false);
     bindNumSlider('wsTipSpeedSlider', 'vTipMaxMs', true);
@@ -882,6 +892,7 @@ export class WorkshopController {
       ctx.restore();
     } else if (d.architecture === 'vawt') {
       const halfH = Math.min(rotorR * d.rotorHeightRatio, groundY - hubY - 4);
+      const twistRad = ((d.helicalTwistDeg ?? 60) * Math.PI) / 180;
       // Eje central
       ctx.strokeStyle = c.energy;
       ctx.lineWidth = 2.5;
@@ -890,42 +901,91 @@ export class WorkshopController {
       ctx.lineTo(cx, hubY + halfH);
       ctx.stroke();
 
+      const steps = 18;
       for (let i = 0; i < d.blades; i++) {
-        const theta = this.rotorAngle + (i * Math.PI * 2) / d.blades;
-        const bx = cx + Math.cos(theta) * rotorR;
-        const depth = (Math.sin(theta) + 1) / 2; // 0 atrás, 1 delante
-        // Brazos soporte
+        const baseTheta = this.rotorAngle + (i * Math.PI * 2) / d.blades;
+        // Brazos soporte superior e inferior
+        const bxTop = cx + Math.cos(baseTheta - twistRad * 0.5) * rotorR;
+        const bxBot = cx + Math.cos(baseTheta + twistRad * 0.5) * rotorR;
         ctx.strokeStyle = c.muted;
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(cx, hubY - halfH * 0.45);
-        ctx.lineTo(bx, hubY - halfH * 0.45);
-        ctx.moveTo(cx, hubY + halfH * 0.45);
-        ctx.lineTo(bx, hubY + halfH * 0.45);
+        ctx.moveTo(cx, hubY - halfH * 0.55);
+        ctx.lineTo(bxTop, hubY - halfH * 0.55);
+        ctx.moveTo(cx, hubY + halfH * 0.55);
+        ctx.lineTo(bxBot, hubY + halfH * 0.55);
         ctx.stroke();
-        // Pala vertical
-        ctx.strokeStyle = c.wind;
-        ctx.globalAlpha = 0.45 + 0.55 * depth;
-        ctx.lineWidth = Math.max(3, 6 * d.solidityMult * (0.7 + 0.3 * depth));
-        ctx.beginPath();
-        ctx.moveTo(bx, hubY - halfH);
-        ctx.lineTo(bx, hubY + halfH);
-        ctx.stroke();
+
+        // Pala helicoidal (si twistRad > 0) o recta (H-Rotor)
+        for (let s = 0; s < steps; s++) {
+          const f0 = s / steps;
+          const f1 = (s + 1) / steps;
+          const th0 = baseTheta + (f0 - 0.5) * twistRad;
+          const th1 = baseTheta + (f1 - 0.5) * twistRad;
+          const x0 = cx + Math.cos(th0) * rotorR;
+          const x1 = cx + Math.cos(th1) * rotorR;
+          const y0 = hubY - halfH + f0 * halfH * 2;
+          const y1 = hubY - halfH + f1 * halfH * 2;
+          const depth = (Math.sin((th0 + th1) * 0.5) + 1) / 2;
+
+          ctx.strokeStyle = c.wind;
+          ctx.globalAlpha = 0.35 + 0.65 * depth;
+          ctx.lineWidth = Math.max(2.5, 5.5 * d.solidityMult * (0.65 + 0.35 * depth));
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+        }
         ctx.globalAlpha = 1;
       }
     } else {
-      // Savonius
-      const halfH = Math.min(rotorR * 1.35, groundY - hubY - 4);
+      // Savonius: cazos semicilíndricos en S con solapamiento e/d
+      const halfH = Math.min(rotorR * 1.30, groundY - hubY - 4);
+      const overlap = d.savoniusOverlap ?? 0.20;
+      const scoopR = rotorR * (0.52 + overlap * 0.35);
+
+      // Tambor/cazos en vista frontal con sombreado cilíndrico
       for (let i = 0; i < d.blades; i++) {
         const theta = this.rotorAngle + (i * Math.PI * 2) / d.blades;
-        const x1 = cx + Math.cos(theta) * rotorR * 0.9;
-        const x2 = cx;
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+        const xEdge = cx + cosT * rotorR;
+        const xInner = cx - cosT * (rotorR * overlap * 0.6);
+        const depth = (sinT + 1) / 2;
+
         ctx.fillStyle = i % 2 === 0 ? c.wind : c.energy;
-        ctx.globalAlpha = 0.65;
+        ctx.globalAlpha = 0.35 + 0.45 * depth;
         ctx.beginPath();
-        ctx.rect(Math.min(x1, x2), hubY - halfH, Math.abs(x1 - x2), halfH * 2);
+        ctx.moveTo(xInner, hubY - halfH);
+        ctx.quadraticCurveTo(xEdge, hubY - halfH * 0.96, xEdge, hubY);
+        ctx.quadraticCurveTo(xEdge, hubY + halfH * 0.96, xInner, hubY + halfH);
+        ctx.closePath();
         ctx.fill();
-        ctx.globalAlpha = 1;
+        ctx.strokeStyle = c.text;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      // Mini vista superior (sección en S de los cazos) en la esquina inferior izquierda del rotor
+      const topCx = cx;
+      const topCy = hubY - halfH - 18;
+      if (topCy > 24) {
+        const rMini = Math.min(18, rotorR * 0.42);
+        ctx.save();
+        ctx.translate(topCx, topCy);
+        ctx.rotate(this.rotorAngle);
+        for (let i = 0; i < 2; i++) {
+          ctx.save();
+          ctx.rotate(i * Math.PI);
+          ctx.beginPath();
+          ctx.arc(rMini * (0.45 - overlap * 0.4), 0, rMini * 0.55, 0, Math.PI, false);
+          ctx.strokeStyle = i === 0 ? c.wind : c.energy;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
       }
     }
 
