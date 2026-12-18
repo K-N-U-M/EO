@@ -138,7 +138,10 @@ function mapTurbineToDesign(turbine, currentSite) {
   let architecture = 'hawt';
   let profileId = 'naca4412';
 
-  if (fam === 'savonius') {
+  if (turbine.id === 'liam_f1') {
+    architecture = 'archimedes';
+    profileId = 'naca4412';
+  } else if (fam === 'savonius') {
     architecture = 'savonius';
     profileId = 'naca0018';
   } else if (fam === 'vawt' || fam === 'bawt') {
@@ -887,6 +890,36 @@ export class WorkshopController {
       // Buje
       ctx.beginPath();
       ctx.arc(0, 0, Math.max(5, rotorR * 0.10), 0, Math.PI * 2);
+      ctx.fillStyle = c.energy;
+      ctx.fill();
+      ctx.restore();
+    } else if (d.architecture === 'archimedes') {
+      // Espiral cónica de Arquímedes (3 palas helicoidales cónicas)
+      ctx.save();
+      ctx.translate(cx, hubY);
+      ctx.rotate(this.rotorAngle);
+      const numSpirals = Math.min(4, Math.max(2, d.blades));
+      for (let i = 0; i < numSpirals; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI * 2) / numSpirals);
+        ctx.beginPath();
+        for (let t = 0; t <= 1; t += 0.05) {
+          const r = t * rotorR;
+          const ang = t * Math.PI * 1.15;
+          const px = Math.cos(ang) * r;
+          const py = Math.sin(ang) * r;
+          if (t === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = i % 2 === 0 ? c.wind : c.energy;
+        ctx.lineWidth = Math.max(4, rotorR * 0.16);
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.82;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(5, rotorR * 0.11), 0, Math.PI * 2);
       ctx.fillStyle = c.energy;
       ctx.fill();
       ctx.restore();

@@ -1014,6 +1014,38 @@ export const TURBINES = [
     certifiedAep5Ms: null,
     summary: 'Mayor turbina marina instalada del mundo (Hainan, 2024): 292 m de rotor (66.966 m², 9 campos de fútbol) capaz de generar ~80 GWh/año a 8,5 m/s.',
     physicsHighlight: 'Un solo giro de sus palas de >140 m produce electricidad suficiente para una vivienda durante días; techo actual de la física estructural de materiales compuestos.'
+  },
+  {
+    id: 'liam_f1',
+    name: 'Archimedes Liam F1 UWT (1,5 kW)',
+    manufacturer: 'The Archimedes (Países Bajos)',
+    family: 'hawt',
+    scale: 'micro',
+    scaleLabel: 'Microeólica (< 5 kW)',
+    ratedPowerKW: 1.5,
+    ratedWindMs: 14.0,
+    rotorDiameterM: 1.5,
+    sweptAreaM2: 1.77,
+    defaultHubHeightM: 10,
+    minHubHeightM: 6,
+    maxHubHeightM: 18,
+    cutInMs: 2.0,
+    cutOutMs: 25.0,
+    survivalMs: 45.0,
+    cpPeak: 0.28,
+    tsrOpt: 1.6,
+    etaDrive: 0.90,
+    etaInverter: 0.94,
+    standbyWatts: 4,
+    yawSensitivity: 0.30,
+    noiseDb: 38,
+    capexEur: 4800,
+    opexEurYear: 95,
+    lifetimeYears: 20,
+    certifications: ['IEC 61400-2 (Ensayos urbanos)', 'Diseño espiral cónica'],
+    certifiedAep5Ms: 720,
+    summary: 'Rotor cónico-espiral de 3 palas inspirado en el tornillo de Arquímedes para cubiertas urbanas: arranque muy temprano (2 m/s) y bajo ruido.',
+    physicsHighlight: 'Combina sustentación y arrastre en una espiral cónica de Ø 1,5 m (A = 1,77 m²); su Cp real (~0,28) prioriza silencio y autoarranque sobre eficiencia máxima.'
   }
 ];
 

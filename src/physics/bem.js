@@ -191,6 +191,20 @@ function solveAtTSR(design, lambda, vWind, rho) {
     return { cp: Math.max(0, cpRaw), ct, cq: lambda > 0.05 ? Math.max(0, cpRaw) / lambda : 0, reAvg };
   }
 
+  if (architecture === 'archimedes') {
+    // Espiral cónica de Arquímedes (Liam F1): régimen mixto sustentación/arrastre, pico Cp ≈ 0,28 en λ ≈ 1,6
+    const surf = SURFACE_CONDITIONS[surfaceCondition] || SURFACE_CONDITIONS.clean;
+    const bladeFactor = 0.94 + 0.06 * Math.min(4, blades) / 3;
+    const lamOpt = 1.60;
+    const x = lambda / lamOpt;
+    const cpRaw = x > 0 && x < 2.25
+      ? 0.285 * bladeFactor * Math.max(0, x * (2 - x)) * (1 / Math.sqrt(surf.cdMult))
+      : 0;
+    const ct = Math.min(1.15, 0.65 + 0.22 * Math.min(2.0, lambda));
+    const reAvg = (vWind * Math.sqrt(1 + lambda * lambda) * (rotorDiameterM * 0.35)) / nu;
+    return { cp: Math.max(0, cpRaw), ct, cq: lambda > 0.05 ? Math.max(0, cpRaw) / lambda : 0, reAvg };
+  }
+
   if (architecture === 'vawt') {
     // Modelo DMST simplificado (Double-Multiple Streamtube) para VAWT de sustentación (Darrieus / H-Rotor)
     const sigmaVawt = 0.28 * solidityMult * (blades / 3); // solidez VAWT B*c/R típica 0,20–0,45
@@ -368,7 +382,7 @@ export function simulateCustomDesign(design) {
   const cSite = calcWeibullScale(shear.vHub, weibullK);
   const R = rotorDiameterM / 2;
 
-  const sweptAreaM2 = architecture === 'hawt'
+  const sweptAreaM2 = (architecture === 'hawt' || architecture === 'archimedes')
     ? Math.PI * R * R
     : rotorDiameterM * (rotorDiameterM * rotorHeightRatio);
 
@@ -376,8 +390,8 @@ export function simulateCustomDesign(design) {
   const ctrl = CONTROL_STRATEGIES[control] || CONTROL_STRATEGIES.pitch;
 
   // 1) Barrido completo de la curva aerodinámica BEM Cp(λ) y CT(λ)
-  const lamMax = architecture === 'savonius' ? 2.2 : architecture === 'vawt' ? 6.5 : 11.5;
-  const lamStep = architecture === 'savonius' ? 0.1 : 0.4;
+  const lamMax = architecture === 'savonius' ? 2.2 : architecture === 'archimedes' ? 4.2 : architecture === 'vawt' ? 6.5 : 11.5;
+  const lamStep = (architecture === 'savonius' || architecture === 'archimedes') ? 0.15 : 0.4;
   const cpCurve = [];
   let cpPeak = 0;
   let tsrOpt = 6.0;
@@ -402,7 +416,7 @@ export function simulateCustomDesign(design) {
 
   // Velocidad de arranque (cut-in) física basada en par de arranque (mayor solidez y más palas bajan el cut-in)
   const bladeTorqueBoost = Math.min(1.4, (blades * (design.solidityMult || 1)) / 3);
-  const cutInBase = architecture === 'savonius' ? 2.1 : architecture === 'vawt' ? 3.9 : 2.9;
+  const cutInBase = architecture === 'archimedes' ? 2.0 : architecture === 'savonius' ? 2.1 : architecture === 'vawt' ? 3.9 : 2.9;
   const cutInMs = Math.max(1.8, Math.min(5.2, cutInBase / Math.pow(bladeTorqueBoost, 0.25)));
   const cutOutMs = architecture === 'savonius' ? 32 : 25;
 
