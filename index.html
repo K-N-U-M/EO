@@ -60,6 +60,7 @@
         <a href="#techSection" class="nav-link hover:text-[var(--text-primary)]">Tecnologías</a>
         <a href="#modelsGallerySection" class="nav-link hover:text-[var(--text-primary)]">Modelos (22)</a>
         <a href="#simulatorSection" class="nav-link hover:text-[var(--text-primary)]">Simulador</a>
+        <a href="#workshopSection" class="nav-link hover:text-[var(--text-primary)] text-energy font-semibold">Taller BEM</a>
         <a href="#auditSection" class="nav-link hover:text-[var(--text-primary)]">Fórmulas SI</a>
         <a href="#comparatorSection" class="nav-link hover:text-[var(--text-primary)]">Comparador</a>
         <a href="#casesSection" class="nav-link hover:text-[var(--text-primary)]">Casos Reales</a>
@@ -416,6 +417,329 @@
               <canvas id="waterfallChart"></canvas>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECCIÓN 3B: TALLER DE PRUEBAS EÓLICO INDEPENDIENTE (MOTOR BEM + DMST)
+         ==================================================================== -->
+    <section id="workshopSection" class="py-12 border-t border-[var(--border-hairline)]">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6" data-reveal="up">
+        <div>
+          <div class="font-mono-tech text-xs uppercase tracking-widest text-energy font-semibold">
+            Taller Independiente · Aerodinámica BEM + DMST + Efecto Reynolds
+          </div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-primary-var mt-1">
+            Taller de Pruebas y Diseño de Aerogeneradores
+          </h2>
+          <p class="text-xs sm:text-sm text-secondary-var mt-1.5 max-w-2xl">
+            Laboratorio independiente para combinar parámetros físicos reales —perfil de pala, número de palas, diámetro, solidez, pitch, altura, generador y viento— y guardar hasta 4 prototipos en el banco de pruebas para compararlos sobre la misma curva.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-ws-preset="micro_sg" class="preset-btn text-xs px-3 py-1.5 rounded-lg cursor-pointer">Micro 3P · SG6043</button>
+          <button type="button" data-ws-preset="mini_nrel" class="preset-btn text-xs px-3 py-1.5 rounded-lg cursor-pointer">Mini 3P · NREL S822</button>
+          <button type="button" data-ws-preset="vawt_urban" class="preset-btn text-xs px-3 py-1.5 rounded-lg cursor-pointer">VAWT · NACA 0018</button>
+          <button type="button" data-ws-preset="diy_piggott" class="preset-btn text-xs px-3 py-1.5 rounded-lg cursor-pointer">DIY 5P · Madera</button>
+        </div>
+      </div>
+
+      <!-- Barra superior: cargar modelo base + acciones del banco -->
+      <div class="surface-card rounded-2xl p-4 mb-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3" data-reveal="up">
+        <div class="flex-1 flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <label for="wsBaseModelSelect" class="font-mono-tech text-[11px] uppercase tracking-wider text-wind font-bold shrink-0">
+            Cargar modelo base:
+          </label>
+          <select id="wsBaseModelSelect" class="lab-select flex-1 text-xs"></select>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="wsSaveBtn" type="button" class="btn-glow text-xs font-semibold px-4 py-2 rounded-lg bg-[var(--accent-wind)] text-[#12100a] cursor-pointer">
+            + Guardar prueba
+          </button>
+          <button id="wsResetBtn" type="button" class="pill-tab text-xs px-3 py-2 rounded-lg cursor-pointer">
+            Reiniciar
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- COLUMNA IZQUIERDA: CONTROLES PARAMÉTRICOS -->
+        <div class="lg:col-span-4 space-y-4" data-reveal="left">
+
+          <!-- Bloque 1: Rotor y Palas -->
+          <div class="surface-card rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2">
+              <h3 class="font-display text-sm font-bold text-primary-var">1. Rotor y Palas</h3>
+              <span class="font-mono-tech text-[10px] text-wind uppercase">Geometría BEM</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+              <div>
+                <label for="wsArchSelect" class="block text-[11px] text-secondary-var mb-1">Arquitectura del rotor</label>
+                <select id="wsArchSelect" class="lab-select w-full text-xs">
+                  <option value="hawt">HAWT · Eje Horizontal (Sustentación BEM)</option>
+                  <option value="vawt">VAWT · Eje Vertical Darrieus / H-Rotor (DMST)</option>
+                  <option value="savonius">Savonius · Eje Vertical (Arrastre diferencial)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="wsProfileSelect" class="block text-[11px] text-secondary-var mb-1">Perfil aerodinámico de pala</label>
+                <select id="wsProfileSelect" class="lab-select w-full text-xs"></select>
+                <p id="wsProfileNote" class="text-[11px] text-muted-var mt-1 leading-snug"></p>
+              </div>
+            </div>
+
+            <div class="space-y-3 pt-1">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <label for="wsBladesSlider" class="text-secondary-var">Número de palas (B)</label>
+                  <span id="wsBladesVal" class="font-mono-tech text-energy font-semibold">3 palas</span>
+                </div>
+                <input id="wsBladesSlider" type="range" min="2" max="8" step="1" value="3" class="lab-slider w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <label for="wsDiameterSlider" class="text-secondary-var">Diámetro del rotor (D)</label>
+                  <span id="wsDiameterVal" class="font-mono-tech text-wind font-semibold">5,5 m</span>
+                </div>
+                <input id="wsDiameterSlider" type="range" min="0.8" max="40" step="0.2" value="5.5" class="lab-slider w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <label for="wsSoliditySlider" class="text-secondary-var">Solidez / anchura de cuerda (σ)</label>
+                  <span id="wsSolidityVal" class="font-mono-tech text-secondary-var font-semibold">1,00×</span>
+                </div>
+                <input id="wsSoliditySlider" type="range" min="0.60" max="1.80" step="0.05" value="1.00" class="lab-slider w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <label for="wsPitchSlider" class="text-secondary-var">Ángulo de paso colectivo (Pitch β)</label>
+                  <span id="wsPitchVal" class="font-mono-tech text-secondary-var font-semibold">+0,0°</span>
+                </div>
+                <input id="wsPitchSlider" type="range" min="-4" max="12" step="0.5" value="0" class="lab-slider w-full" />
+              </div>
+
+              <div>
+                <label for="wsSurfaceSelect" class="block text-[11px] text-secondary-var mb-1">Estado superficial de la pala</label>
+                <select id="wsSurfaceSelect" class="lab-select w-full text-xs"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloque 2: Torre y Tren de Potencia -->
+          <div class="surface-card rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2">
+              <h3 class="font-display text-sm font-bold text-primary-var">2. Torre y Tren de Potencia</h3>
+              <span class="font-mono-tech text-[10px] text-energy uppercase">Electromecánica</span>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="wsHubSlider" class="text-secondary-var">Altura de buje (H)</label>
+                <span id="wsHubVal" class="font-mono-tech text-wind font-semibold">18 m</span>
+              </div>
+              <input id="wsHubSlider" type="range" min="6" max="80" step="1" value="18" class="lab-slider w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="wsRatedSlider" class="text-secondary-var">Potencia nominal generador (P_nom)</label>
+                <span id="wsRatedVal" class="font-mono-tech text-energy font-semibold">5,0 kW</span>
+              </div>
+              <input id="wsRatedSlider" type="range" min="0.4" max="250" step="0.4" value="5.0" class="lab-slider w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="wsTipSpeedSlider" class="text-secondary-var">Límite vel. punta de pala (v_tip,max)</label>
+                <span id="wsTipSpeedVal" class="font-mono-tech text-secondary-var font-semibold">65 m/s</span>
+              </div>
+              <input id="wsTipSpeedSlider" type="range" min="35" max="90" step="1" value="65" class="lab-slider w-full" />
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5">
+              <div>
+                <label for="wsDrivetrainSelect" class="block text-[11px] text-secondary-var mb-1">Transmisión y generador</label>
+                <select id="wsDrivetrainSelect" class="lab-select w-full text-xs"></select>
+              </div>
+              <div>
+                <label for="wsControlSelect" class="block text-[11px] text-secondary-var mb-1">Regulación por sobrevelocidad</label>
+                <select id="wsControlSelect" class="lab-select w-full text-xs"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloque 3: Viento de Ensayo -->
+          <div class="surface-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2">
+              <h3 class="font-display text-sm font-bold text-primary-var">3. Viento de Ensayo (Independiente)</h3>
+              <span class="font-mono-tech text-[10px] text-muted-var uppercase">Emplazamiento</span>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="wsVrefSlider" class="text-secondary-var">Viento medio a 10 m (v_ref)</label>
+                <span id="wsVrefVal" class="font-mono-tech text-wind font-semibold">6,0 m/s</span>
+              </div>
+              <input id="wsVrefSlider" type="range" min="2.0" max="12.0" step="0.2" value="6.0" class="lab-slider w-full" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <label for="wsZ0Slider" class="text-secondary-var">Rugosidad z₀</label>
+                  <span id="wsZ0Val" class="font-mono-tech text-secondary-var">0,030 m</span>
+                </div>
+                <input id="wsZ0Slider" type="range" min="0.002" max="1.20" step="0.01" value="0.03" class="lab-slider w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <label for="wsWeibullKSlider" class="text-secondary-var">Weibull k</label>
+                  <span id="wsWeibullKVal" class="font-mono-tech text-secondary-var">2,00</span>
+                </div>
+                <input id="wsWeibullKSlider" type="range" min="1.4" max="3.2" step="0.05" value="2.0" class="lab-slider w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <label for="wsAltSlider" class="text-secondary-var">Altitud</label>
+                  <span id="wsAltVal" class="font-mono-tech text-secondary-var">250 m</span>
+                </div>
+                <input id="wsAltSlider" type="range" min="0" max="2400" step="50" value="250" class="lab-slider w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <label for="wsTempSlider" class="text-secondary-var">Temperatura</label>
+                  <span id="wsTempVal" class="font-mono-tech text-secondary-var">15 °C</span>
+                </div>
+                <input id="wsTempSlider" type="range" min="-10" max="42" step="1" value="15" class="lab-slider w-full" />
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="wsTiSlider" class="text-secondary-var">Intensidad de turbulencia (TI)</label>
+                <span id="wsTiVal" class="font-mono-tech text-secondary-var">14 %</span>
+              </div>
+              <input id="wsTiSlider" type="range" min="8" max="35" step="1" value="14" class="lab-slider w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: VISOR 2D + KPIs + ALERTAS + GRÁFICAS BEM + BANCO -->
+        <div class="lg:col-span-8 space-y-5" data-reveal="right">
+
+          <!-- Visor 2D del Rotor + Sección del Perfil Aerodinámico -->
+          <div class="surface-card rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div>
+                <h3 class="font-display text-sm font-bold text-primary-var">Maqueta Dinámica de Rotor y Sección de Perfil</h3>
+                <p id="wsCanvasMeta" class="font-mono-tech text-[11px] text-muted-var">Ø 5,5 m · H 18 m · Despeje 15,3 m</p>
+              </div>
+              <span class="font-mono-tech text-[10px] px-2.5 py-1 rounded-md bg-wind-dim text-wind font-bold">TIEMPO REAL</span>
+            </div>
+            <div class="h-[220px] sm:h-[240px] w-full relative rounded-xl overflow-hidden surface-inset">
+              <canvas id="workshopRotorCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- 4 KPIs de Salida -->
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <div class="surface-card card-interactive rounded-2xl p-4">
+              <div class="text-[10px] font-mono-tech uppercase tracking-wider text-muted-var">Producción Anual (AEP)</div>
+              <div id="wsKpiAep" class="font-display text-xl sm:text-2xl font-bold text-energy mt-1">—</div>
+              <div id="wsKpiAepSub" class="text-[11px] text-secondary-var mt-1">—</div>
+            </div>
+            <div class="surface-card card-interactive rounded-2xl p-4">
+              <div class="text-[10px] font-mono-tech uppercase tracking-wider text-muted-var">Potencia en v(z)</div>
+              <div id="wsKpiPowerHub" class="font-display text-xl sm:text-2xl font-bold text-wind mt-1">—</div>
+              <div id="wsKpiCfSub" class="text-[11px] text-secondary-var mt-1">—</div>
+            </div>
+            <div class="surface-card card-interactive rounded-2xl p-4">
+              <div class="text-[10px] font-mono-tech uppercase tracking-wider text-muted-var">Eficiencia BEM (Cp_max)</div>
+              <div id="wsKpiCp" class="font-display text-xl sm:text-2xl font-bold text-primary-var mt-1">—</div>
+              <div id="wsKpiAeroSub" class="text-[11px] text-secondary-var mt-1">—</div>
+            </div>
+            <div class="surface-card card-interactive rounded-2xl p-4">
+              <div class="text-[10px] font-mono-tech uppercase tracking-wider text-muted-var">Empuje Máx. y Acústica</div>
+              <div id="wsKpiLoads" class="font-display text-xl sm:text-2xl font-bold text-warn mt-1">—</div>
+              <div id="wsKpiLoadsSub" class="text-[11px] text-secondary-var mt-1">—</div>
+            </div>
+          </div>
+
+          <!-- Diagnósticos de Ingeniería -->
+          <div id="wsAlerts" class="space-y-2"></div>
+
+          <!-- Gráficas P(v) y Cp(λ) -->
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div class="surface-card rounded-2xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <div>
+                  <h3 class="font-display text-sm font-bold text-primary-var">Curva de Potencia P(v) + Pruebas Guardadas</h3>
+                  <p class="text-[11px] text-muted-var">Superpone tu diseño activo, Betz y las pruebas del banco.</p>
+                </div>
+              </div>
+              <div class="h-[250px] relative">
+                <canvas id="wsPowerChart"></canvas>
+              </div>
+            </div>
+
+            <div class="surface-card rounded-2xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <div>
+                  <h3 class="font-display text-sm font-bold text-primary-var">Aerodinámica BEM: Cp(λ) y Empuje CT(λ)</h3>
+                  <p class="text-[11px] text-muted-var">Desplazamiento del pico Cp y TSR óptimo según palas y perfil.</p>
+                </div>
+              </div>
+              <div class="h-[250px] relative">
+                <canvas id="wsCpChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Banco de Pruebas (Comparador de Configuraciones Guardadas) -->
+          <div class="surface-card rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="font-display text-sm font-bold text-primary-var">Banco de Pruebas (Comparativa de Configuraciones)</h3>
+                <p class="text-[11px] text-muted-var">Guarda varias iteraciones para ver exactamente cuánto aporta cada cambio físico.</p>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span id="wsSavedCount" class="font-mono-tech text-[11px] text-muted-var">0 / 4 guardadas</span>
+                <button id="wsClearSavedBtn" type="button" class="text-[11px] text-loss hover:underline cursor-pointer">Limpiar</button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-[var(--border-subtle)] text-[10px] font-mono-tech uppercase text-muted-var">
+                    <th class="py-2 px-3">Configuración</th>
+                    <th class="py-2 px-3">Perfil / Palas</th>
+                    <th class="py-2 px-3">D / H</th>
+                    <th class="py-2 px-3">Cp_max</th>
+                    <th class="py-2 px-3">AEP Real</th>
+                    <th class="py-2 px-3">CF</th>
+                    <th class="py-2 px-3">Empuje / Ruido</th>
+                    <th class="py-2 px-3 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="wsSavedTableBody">
+                  <tr>
+                    <td colspan="8" class="py-6 text-center text-xs text-muted-var">
+                      Pulsa <strong>+ Guardar prueba</strong> para congelar la configuración actual y comparar varias combinaciones de palas, perfiles y diámetros sobre la misma gráfica.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
         </div>
       </div>
     </section>

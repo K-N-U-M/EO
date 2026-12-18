@@ -14,6 +14,7 @@ import { COMPARE_PRESETS, renderComparatorTable, populateTurbineSelects } from '
 import { PageEffects } from './effects.js';
 import { getTurbineMedia, wireImageFallbacks, PhotoLightbox } from './media.js';
 import { GlossaryWidget } from './glossary.js';
+import { WorkshopController } from './workshop.js';
 
 const state = {
   theme: 'dark',
@@ -46,6 +47,7 @@ let tunnel = null;
 let charts = null;
 let effects = null;
 let lightbox = null;
+let workshop = null;
 let lastSimulation = null;
 let hasInitialized = false;
 let pendingUpdateRaf = null;
@@ -631,6 +633,7 @@ function toggleTheme() {
   if ($('themeToggleLabel')) $('themeToggleLabel').textContent = label;
   if ($('mobileThemeBtn')) $('mobileThemeBtn').textContent = label;
   effects?.setTheme(state.theme);
+  workshop?.refreshTheme();
   updateAll(false);
 }
 
@@ -845,6 +848,7 @@ function init() {
     tunnel = new WindTunnelCanvas(tunnelCanvas);
   }
   charts = new ChartsController();
+  workshop = new WorkshopController();
 
   configureHubSliderForTurbine(getTurbineById(state.activeTurbineId));
   renderTechFamilies();
